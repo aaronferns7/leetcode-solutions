@@ -1,3 +1,7 @@
+// 9. Palindrome Number (Easy)
+// https://leetcode.com/problems/palindrome-number/
+// Time: O(log n), Space: O(1)
+
 bool isPalindrome(int x) {
     long long reverse=0;
     int temp= x;
@@ -11,3 +15,4 @@ bool isPalindrome(int x) {
     return reverse==x;
    
 }
+
