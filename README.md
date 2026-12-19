@@ -8,6 +8,7 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | # | Problem | Difficulty | Language | Time | Space | Solution |
 |---|---------|------------|----------|------|-------|----------|
+| 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | Easy | Java | O(n) | O(n) | [Two Sum.java](./Two%20Sum.java) |
 | 9 | [Palindrome Number](https://leetcode.com/problems/palindrome-number/) | Easy | C | O(log n) | O(1) | [Palindrome Number.c](./Palindrome%20Number.c) |
 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Easy | Java | O(n) | O(n) | [Contains Duplicate.java](./Contains%20Duplicate.java) |
 | 268 | [Missing Number](https://leetcode.com/problems/missing-number/) | Easy | Java | O(n) | O(1) | [Missing Number.java](./Missing%20Number.java) |
@@ -19,12 +20,192 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 6 |
+| Easy | 7 |
 | Medium | 0 |
 | Hard | 0 |
-| **Total** | **6** |
+| **Total** | **7** |
 
 ## Solution notes
+
+### 1. Two Sum
+
+**Problem:** Given an integer array `nums` and an integer `target`, return the **indices** of the two numbers that add up to `target`. Exactly one valid answer exists, and you may not use the same element twice.
+
+#### Part 1 — What is a HashMap?
+
+A **HashMap** stores data as **key → value** pairs, like a dictionary: you look up a word (the key) to get its meaning (the value). In Java, `HashMap<K, V>` lives in `java.util` and implements the `Map<K, V>` interface.
+
+```java
+Map<String, Integer> ages = new HashMap<>();
+ages.put("Aaron", 20);        // store key "Aaron" with value 20
+ages.get("Aaron");            // → 20
+ages.containsKey("Aaron");    // → true
+ages.containsKey("Bob");      // → false
+ages.get("Bob");              // → null (key not present)
+ages.put("Aaron", 21);        // same key again → value is REPLACED, not duplicated
+ages.remove("Aaron");         // delete the pair
+ages.size();                  // number of pairs stored
+```
+
+**Rules worth remembering:**
+- **Keys are unique.** Putting an existing key overwrites its old value.
+- **Values can repeat.** Two different keys can map to the same value.
+- **No order.** A `HashMap` does not keep insertion order (use `LinkedHashMap` for that, or `TreeMap` for sorted keys).
+- **Generics need objects.** You write `Map<Integer, Integer>`, not `Map<int, int>`; Java auto-boxes `int` ↔ `Integer` for you.
+
+**How it is so fast — hashing:**
+
+Inside, a HashMap is an array of "buckets". When you `put(key, value)`:
+1. Java calls `key.hashCode()` to turn the key into an integer.
+2. That number is squeezed into a bucket index (roughly `hash % numberOfBuckets`).
+3. The pair is stored in that bucket.
+
+When you `get(key)` or `containsKey(key)`, the same hash is computed, so Java jumps **straight to the right bucket** instead of scanning everything. That is why these operations are **O(1) on average**.
+
+```
+key 7  → hashCode 7  → bucket 7 % 16 = 7   → [7 → 1]
+key 2  → hashCode 2  → bucket 2 % 16 = 2   → [2 → 0]
+key 23 → hashCode 23 → bucket 23 % 16 = 7  → [7 → 1] → [23 → 4]   (collision!)
+```
+
+- **Collisions:** two keys can land in the same bucket. Java chains them in a small list in that bucket (and turns long chains into a balanced tree since Java 8), then uses `equals()` to find the exact key. With a good hash function collisions are rare, so the average stays O(1); the theoretical worst case is O(n) (O(log n) with the tree buckets).
+- **Resizing:** when the map gets about 75% full (the *load factor*), it doubles its bucket array and re-places every entry. This is occasionally expensive but averages out to O(1) per insert ("amortised").
+
+| Operation | Average time |
+|-----------|--------------|
+| `put(k, v)` | O(1) |
+| `get(k)` | O(1) |
+| `containsKey(k)` | O(1) |
+| `remove(k)` | O(1) |
+| `containsValue(v)` | **O(n)** — values are not hashed, so it scans |
+
+**HashMap vs HashSet:** a `HashSet` (used in *Contains Duplicate* below) only stores keys and answers "have I seen this?". A `HashMap` also stores a value with each key, answering "have I seen this, **and what do I know about it**?". Two Sum needs the second one, because we must return the *index* where we saw a number.
+
+#### Part 2 — The logic of the solution
+
+**Key insight:** for each number `x`, the only partner that works is `target - x` (its **complement**). So instead of searching for a pair, ask a simpler question at every step: *"Have I already seen the complement of the current number?"* A HashMap answers that in O(1).
+
+The map stores **number → index where it was seen**.
+
+**Steps:**
+1. Create an empty `HashMap<Integer, Integer> map`.
+2. Loop `i` from `0` to `nums.length - 1`.
+3. Compute `okay = target - nums[i]` (the complement we need).
+4. If `map.containsKey(okay)`: the partner appeared earlier, at index `map.get(okay)`. Return `{map.get(okay), i}`.
+5. Otherwise, record the current number: `map.put(nums[i], i)`.
+6. After the loop, return an empty array (never reached, since an answer is guaranteed).
+
+**Why check *before* putting?** It stops a number from pairing with itself. With `nums = [3, 2, 4]`, `target = 6`: at `i = 0`, the complement of `3` is `3`, but the map is still empty, so `3` is not wrongly matched with itself. Checking first also handles real duplicates correctly: with `nums = [3, 3]`, the second `3` finds the first one already in the map and returns `[0, 1]`.
+
+**Dry run 1:** `nums = [2, 7, 11, 15]`, `target = 9`
+
+| i | nums[i] | okay = 9 − nums[i] | in map? | action | map after |
+|---|---------|--------------------|---------|--------|-----------|
+| 0 | 2 | 7 | no | put 2 → 0 | {2: 0} |
+| 1 | 7 | 2 | **yes** (index 0) | return `[0, 1]` | — |
+
+**Dry run 2:** `nums = [3, 2, 4]`, `target = 6`
+
+| i | nums[i] | okay = 6 − nums[i] | in map? | action | map after |
+|---|---------|--------------------|---------|--------|-----------|
+| 0 | 3 | 3 | no | put 3 → 0 | {3: 0} |
+| 1 | 2 | 4 | no | put 2 → 1 | {3: 0, 2: 1} |
+| 2 | 4 | 2 | **yes** (index 1) | return `[1, 2]` | — |
+
+**Dry run 3:** `nums = [3, 3]`, `target = 6` → at `i = 0` the map is empty, so `3 → 0` is stored; at `i = 1` the complement `3` is found at index 0, so the answer is `[0, 1]`.
+
+**Complexity:** one pass, each step does O(1) average map work → **O(n) time**. In the worst case nearly every number is stored before the pair is found → **O(n) extra space**.
+
+**Small tidy-up (optional):** `int okay` can be declared inside the loop (`int okay = target - nums[i];`), and a name like `complement` makes the intent clearer. Behaviour is identical.
+
+#### Part 3 — Alternate methods
+
+**A. Brute force (two nested loops)** — try every pair.
+
+```java
+class Solution {
+    public int[] twoSum(int[] nums, int target) {
+        for (int i = 0; i < nums.length; i++) {
+            for (int j = i + 1; j < nums.length; j++) {   // j starts at i+1: never reuse the same element
+                if (nums[i] + nums[j] == target) {
+                    return new int[]{i, j};
+                }
+            }
+        }
+        return new int[]{};
+    }
+}
+```
+
+- **Time O(n²)**, **Space O(1)**. Simple and uses no extra memory, but with `n` up to 10^4 that is up to ~5×10^7 pair checks, much slower than the HashMap.
+
+**B. Two-pass HashMap** — fill the map first, then look up.
+
+```java
+class Solution {
+    public int[] twoSum(int[] nums, int target) {
+        Map<Integer, Integer> map = new HashMap<>();
+        for (int i = 0; i < nums.length; i++) {
+            map.put(nums[i], i);                 // for duplicates, keeps the LAST index
+        }
+        for (int i = 0; i < nums.length; i++) {
+            int complement = target - nums[i];
+            if (map.containsKey(complement) && map.get(complement) != i) {   // must not be the same element
+                return new int[]{i, map.get(complement)};
+            }
+        }
+        return new int[]{};
+    }
+}
+```
+
+- **Time O(n)**, **Space O(n)**. Same big-O as the one-pass version, but it always walks the array twice and needs the extra `!= i` check. The one-pass version in this repo is the cleaner form of the same idea.
+
+**C. Sort + two pointers** — sort, then squeeze from both ends.
+
+Sorting loses the original positions, so first pair each value with its index.
+
+```java
+class Solution {
+    public int[] twoSum(int[] nums, int target) {
+        int n = nums.length;
+        int[][] arr = new int[n][2];               // arr[k] = {value, originalIndex}
+        for (int i = 0; i < n; i++) {
+            arr[i][0] = nums[i];
+            arr[i][1] = i;
+        }
+        Arrays.sort(arr, (a, b) -> Integer.compare(a[0], b[0]));
+
+        int left = 0, right = n - 1;
+        while (left < right) {
+            int sum = arr[left][0] + arr[right][0];
+            if (sum == target) {
+                return new int[]{arr[left][1], arr[right][1]};
+            } else if (sum < target) {
+                left++;        // need a bigger sum → move the small end up
+            } else {
+                right--;       // need a smaller sum → move the big end down
+            }
+        }
+        return new int[]{};
+    }
+}
+```
+
+- **Time O(n log n)** (the sort dominates), **Space O(n)** for the value/index pairs.
+- Why it works: in a sorted array, if the sum is too small, the left number can't be part of any answer with a smaller right partner, so move `left` up; if too big, move `right` down. Each step discards one candidate, so the scan itself is O(n).
+- This is the go-to method for **Two Sum II** (LeetCode 167), where the input is *already sorted* — there it needs no extra array and runs in O(n) time, O(1) space.
+
+**Comparison:**
+
+| Approach | Time | Extra space | Notes |
+|----------|------|-------------|-------|
+| Brute force | O(n²) | O(1) | Easiest to write, too slow for large input |
+| Two-pass HashMap | O(n) | O(n) | Works, but two loops and a self-match check |
+| **One-pass HashMap (this solution)** | **O(n)** | **O(n)** | Fastest and cleanest; the standard answer |
+| Sort + two pointers | O(n log n) | O(n) | Best when the array is already sorted |
+
+**Pattern to remember:** whenever a problem asks *"find something that pairs with the current element"*, store what you've seen in a HashMap/HashSet and look up the partner in O(1). The same trick appears in *Contains Duplicate*, *Subarray Sum Equals K*, *Longest Consecutive Sequence*, and many more.
 
 ### 217. Contains Duplicate
 
