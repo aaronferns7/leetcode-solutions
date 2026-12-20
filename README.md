@@ -14,6 +14,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | Easy | Java | O(n) | O(1) | [Best Time to Buy and Sell Stock.java](./Best%20Time%20to%20Buy%20and%20Sell%20Stock.java) |
 | 169 | [Majority Element](https://leetcode.com/problems/majority-element/) | Easy | Java | O(n) | O(1) | [Majority Element.java](./Majority%20Element.java) |
 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Easy | Java | O(n) | O(n) | [Contains Duplicate.java](./Contains%20Duplicate.java) |
+| 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Medium | Java | O(n) | O(1) | [Product of Array Except Self.java](./Product%20of%20Array%20Except%20Self.java) |
 | 268 | [Missing Number](https://leetcode.com/problems/missing-number/) | Easy | Java | O(n) | O(1) | [Missing Number.java](./Missing%20Number.java) |
 | 283 | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) | Easy | Java | O(n) | O(1) | [Move Zeroes.java](./Move%20Zeroes.java) |
 | 485 | [Max Consecutive Ones](https://leetcode.com/problems/max-consecutive-ones/) | Easy | Java | O(n) | O(1) | [Max Consecutive Ones.java](./Max%20Consecutive%20Ones.java) |
@@ -24,9 +25,9 @@ Each file starts with a short header: the problem number and name, its difficult
 | Difficulty | Solved |
 |------------|--------|
 | Easy | 9 |
-| Medium | 1 |
+| Medium | 2 |
 | Hard | 0 |
-| **Total** | **10** |
+| **Total** | **11** |
 
 ## Solution notes
 
@@ -406,6 +407,81 @@ Answer: **2**. Notice that `1` briefly took the lead at step 5, but the remainin
 - **Sort first**, then check neighbours (`nums[i] == nums[i - 1]`): **O(n log n)** time and O(1) extra space (ignoring the sort's own stack), but it changes the input array. The HashSet trades memory for the faster O(n) time.
 
 **Small shortcut:** `seen.add(x)` already returns `false` when `x` is in the set, so the check and the insert can be one line: `if (!seen.add(nums[i])) return true;`.
+
+### 238. Product of Array Except Self
+
+**Problem:** Given an integer array `nums`, return an array `answer` where `answer[i]` is the product of every element of `nums` **except** `nums[i]`. It must run in **O(n)** time and **without using division**. Follow-up: use **O(1) extra space** (the output array doesn't count).
+
+| Input | Output |
+|-------|--------|
+| `[1, 2, 3, 4]` | `[24, 12, 8, 6]` |
+| `[-1, 1, 0, -3, 3]` | `[0, 0, 9, 0, 0]` |
+
+**Idea (prefix × suffix):** "Everything except `nums[i]`" splits cleanly into two halves: everything to its **left** and everything to its **right**.
+
+```
+answer[i] = (nums[0] × … × nums[i-1]) × (nums[i+1] × … × nums[n-1])
+             └──── left product ────┘   └──── right product ─────┘
+```
+
+So instead of multiplying everything and dividing out `nums[i]` (not allowed, and it breaks on `0`), build the left products and the right products separately and multiply them together.
+
+**Steps:**
+1. **Pass 1, left → right:** fill `answer[i]` with the product of everything **left** of `i`.
+   - `answer[0] = 1` — nothing is to the left of index 0 (the "empty product" is 1).
+   - `answer[i] = answer[i - 1] * nums[i - 1]` — extend the previous left product by one element.
+2. **Pass 2, right → left:** keep one variable `right` = product of everything **right** of `i`, starting at `1`.
+   - `answer[i] = answer[i] * right` — left product (already stored) × right product;
+   - `right = right * nums[i]` — now include `nums[i]`, ready for index `i - 1`.
+3. Return `answer`.
+
+**Why the order inside pass 2 matters:** `nums[i]` is multiplied into `right` only **after** `answer[i]` has used it, so `nums[i]` never ends up in its own answer. Swap the two lines and every answer wrongly includes itself.
+
+**Dry run 1:** `nums = [1, 2, 3, 4]`
+
+Pass 1 (left products):
+
+| i | computation | `answer` after |
+|---|-------------|----------------|
+| 0 | base case `1` | `[1, _, _, _]` |
+| 1 | `answer[0] * nums[0]` = 1 × 1 = 1 | `[1, 1, _, _]` |
+| 2 | `answer[1] * nums[1]` = 1 × 2 = 2 | `[1, 1, 2, _]` |
+| 3 | `answer[2] * nums[2]` = 2 × 3 = 6 | `[1, 1, 2, 6]` |
+
+Pass 2 (multiply in right products):
+
+| i | `right` before | `answer[i] * right` | `right` after (× nums[i]) |
+|---|----------------|---------------------|---------------------------|
+| 3 | 1 | 6 × 1 = **6** | 4 |
+| 2 | 4 | 2 × 4 = **8** | 12 |
+| 1 | 12 | 1 × 12 = **12** | 24 |
+| 0 | 24 | 1 × 24 = **24** | 24 |
+
+Answer: **`[24, 12, 8, 6]`**. Check index 1: left of it is `1`, right of it is `3 × 4 = 12`, so `1 × 12 = 12`. ✓
+
+**Dry run 2 (with a zero):** `nums = [-1, 1, 0, -3, 3]`
+
+| i | left product (pass 1) | right product | `answer[i]` |
+|---|-----------------------|---------------|-------------|
+| 0 | 1 | 1 × 0 × (−3) × 3 = 0 | **0** |
+| 1 | −1 | 0 × (−3) × 3 = 0 | **0** |
+| 2 | −1 × 1 = −1 | (−3) × 3 = −9 | **9** |
+| 3 | −1 × 1 × 0 = 0 | 3 | **0** |
+| 4 | 0 | 1 | **0** |
+
+Answer: **`[0, 0, 9, 0, 0]`**. No special case is needed for zeros: every index except 2 has the `0` on one side, and index 2 is the only one that skips it. This is exactly where the "total product ÷ `nums[i]`" trick would fail (dividing by 0).
+
+**Complexity:** two linear passes, so **O(n) time**. Apart from the output array, only `right` and loop counters are used, so **O(1) extra space**.
+
+**Other approaches:**
+| Approach | Time | Extra space | Notes |
+|----------|------|-------------|-------|
+| Brute force (multiply all others for each `i`) | O(n²) | O(1) | Too slow for `n` up to 10^5 |
+| Total product ÷ `nums[i]` | O(n) | O(1) | Uses division (not allowed) and breaks on zeros |
+| Separate `prefix[]` and `suffix[]` arrays | O(n) | O(n) | Same idea, but two extra arrays |
+| **Prefix in `answer` + running `right` (this solution)** | **O(n)** | **O(1)** | Meets the follow-up |
+
+**Pattern to remember:** "combine everything except position `i`" → precompute from the **left** and from the **right**, then join them at `i`. The same prefix/suffix trick shows up in *Trapping Rain Water* (42), *Candy* (135), and prefix sums for *Range Sum Query* (303).
 
 ### 268. Missing Number
 
