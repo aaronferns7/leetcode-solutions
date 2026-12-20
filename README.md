@@ -10,6 +10,7 @@ Each file starts with a short header: the problem number and name, its difficult
 |---|---------|------------|----------|------|-------|----------|
 | 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | Easy | Java | O(n) | O(n) | [Two Sum.java](./Two%20Sum.java) |
 | 9 | [Palindrome Number](https://leetcode.com/problems/palindrome-number/) | Easy | C | O(log n) | O(1) | [Palindrome Number.c](./Palindrome%20Number.c) |
+| 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Medium | Java | O(n) | O(1) | [Maximum Subarray.java](./Maximum%20Subarray.java) |
 | 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | Easy | Java | O(n) | O(1) | [Best Time to Buy and Sell Stock.java](./Best%20Time%20to%20Buy%20and%20Sell%20Stock.java) |
 | 169 | [Majority Element](https://leetcode.com/problems/majority-element/) | Easy | Java | O(n) | O(1) | [Majority Element.java](./Majority%20Element.java) |
 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Easy | Java | O(n) | O(n) | [Contains Duplicate.java](./Contains%20Duplicate.java) |
@@ -23,9 +24,9 @@ Each file starts with a short header: the problem number and name, its difficult
 | Difficulty | Solved |
 |------------|--------|
 | Easy | 9 |
-| Medium | 0 |
+| Medium | 1 |
 | Hard | 0 |
-| **Total** | **9** |
+| **Total** | **10** |
 
 ## Solution notes
 
@@ -208,6 +209,81 @@ class Solution {
 | Sort + two pointers | O(n log n) | O(n) | Best when the array is already sorted |
 
 **Pattern to remember:** whenever a problem asks *"find something that pairs with the current element"*, store what you've seen in a HashMap/HashSet and look up the partner in O(1). The same trick appears in *Contains Duplicate*, *Subarray Sum Equals K*, *Longest Consecutive Sequence*, and many more.
+
+### 53. Maximum Subarray
+
+**Problem:** Given an integer array `nums`, find the **contiguous** subarray (at least one element) with the largest sum, and return that sum.
+
+| Input | Output | Best subarray |
+|-------|--------|---------------|
+| `[-2, 1, -3, 4, -1, 2, 1, -5, 4]` | `6` | `[4, -1, 2, 1]` |
+| `[1]` | `1` | `[1]` |
+| `[5, 4, -1, 7, 8]` | `23` | the whole array |
+| `[-1]` | `-1` | `[-1]` |
+
+**Idea (Kadane's algorithm):** Scan once. At every index ask a single question: *"Should `nums[i]` join the best subarray that ended just before it, or start a brand-new subarray on its own?"*
+
+- If the running sum before `i` is **positive**, it can only help → **extend** it.
+- If it is **negative**, it can only drag `nums[i]` down → **drop it and start fresh** at `i`.
+
+That whole decision is one line: `currentsum = Math.max(nums[i], currentsum + nums[i])`.
+
+**The two variables:**
+
+| Variable | Meaning | Starts at | Why that start |
+|----------|---------|-----------|----------------|
+| `currentsum` | best sum of a subarray that **ends exactly at `i`** | `0` | at `i = 0`, `max(nums[0], 0 + nums[0])` is just `nums[0]`, which is correct |
+| `maxsum` | best sum seen **anywhere** so far (the answer) | `nums[0]` | starting at `0` would wrongly return `0` for an all-negative array like `[-1]` |
+
+**Steps:**
+1. Set `maxsum = nums[0]` and `currentsum = 0`.
+2. For each `i` from `0` to `n - 1`:
+   - `currentsum = max(nums[i], currentsum + nums[i])` — extend or restart;
+   - `maxsum = max(maxsum, currentsum)` — remember the best one ever seen.
+3. Return `maxsum`.
+
+**Dry run 1:** `nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]`, start with `maxsum = -2`, `currentsum = 0`
+
+| i | nums[i] | currentsum + nums[i] | `currentsum` after | decision | `maxsum` after | subarray ending at i |
+|---|---------|----------------------|--------------------|----------|----------------|----------------------|
+| 0 | -2 | 0 + (−2) = −2 | max(−2, −2) = −2 | start | −2 | `[-2]` |
+| 1 | 1 | −2 + 1 = −1 | max(1, −1) = **1** | **restart** | 1 | `[1]` |
+| 2 | -3 | 1 + (−3) = −2 | max(−3, −2) = −2 | extend | 1 | `[1, -3]` |
+| 3 | 4 | −2 + 4 = 2 | max(4, 2) = **4** | **restart** | 4 | `[4]` |
+| 4 | -1 | 4 + (−1) = 3 | max(−1, 3) = 3 | extend | 4 | `[4, -1]` |
+| 5 | 2 | 3 + 2 = 5 | max(2, 5) = 5 | extend | 5 | `[4, -1, 2]` |
+| 6 | 1 | 5 + 1 = 6 | max(1, 6) = 6 | extend | **6** | `[4, -1, 2, 1]` |
+| 7 | -5 | 6 + (−5) = 1 | max(−5, 1) = 1 | extend | 6 | `[4, -1, 2, 1, -5]` |
+| 8 | 4 | 1 + 4 = 5 | max(4, 5) = 5 | extend | 6 | `[4, -1, 2, 1, -5, 4]` |
+
+Answer: **6**, from `[4, -1, 2, 1]` (indices 3–6). At `i = 1` and `i = 3` the running sum was negative (−2), so it was thrown away. After `i = 6` the sum dips but stays positive, so it keeps extending — it just never beats 6 again.
+
+**Dry run 2 (all negative):** `nums = [-1]` → `currentsum = max(−1, 0 + −1) = −1`, `maxsum = max(−1, −1) = −1`. Answer: **−1**. This is exactly why `maxsum` starts at `nums[0]`, not `0`.
+
+**Dry run 3:** `nums = [5, 4, -1, 7, 8]`
+
+| i | nums[i] | `currentsum` after | `maxsum` after |
+|---|---------|--------------------|----------------|
+| 0 | 5 | max(5, 5) = 5 | 5 |
+| 1 | 4 | max(4, 9) = 9 | 9 |
+| 2 | -1 | max(−1, 8) = 8 | 9 |
+| 3 | 7 | max(7, 15) = 15 | 15 |
+| 4 | 8 | max(8, 23) = 23 | **23** |
+
+Answer: **23**. The `-1` is kept because the sum before it (9) is big enough to absorb it — a negative number alone is not a reason to restart; a negative **running sum** is.
+
+**Why it works (DP view):** let `dp[i]` be the best sum of a subarray ending at `i`. Such a subarray is either just `[nums[i]]`, or some subarray ending at `i - 1` with `nums[i]` added — and the best of those is `dp[i - 1] + nums[i]`. So `dp[i] = max(nums[i], dp[i - 1] + nums[i])`, and the answer is the largest `dp[i]`. Each `dp[i]` only needs `dp[i - 1]`, so one variable (`currentsum`) replaces the whole array.
+
+**Complexity:** one pass, so **O(n) time**; two variables, so **O(1) extra space**.
+
+**Other approaches:**
+| Approach | Time | Space | Notes |
+|----------|------|-------|-------|
+| Brute force (all subarrays, running sum) | O(n²) | O(1) | Too slow for `n` up to 10^5 |
+| Divide and conquer | O(n log n) | O(log n) | Best of left half, right half, or crossing the middle |
+| **Kadane's algorithm (this solution)** | **O(n)** | **O(1)** | Optimal — every element must be read at least once |
+
+**Pattern to remember:** "best contiguous subarray" → keep the best answer **ending here** and decide extend-or-restart at each step. *Best Time to Buy and Sell Stock* (121) is the same idea on price differences; it also leads to *Maximum Product Subarray* (152) and *Maximum Sum Circular Subarray* (918).
 
 ### 121. Best Time to Buy and Sell Stock
 
