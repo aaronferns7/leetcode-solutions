@@ -10,6 +10,7 @@ Each file starts with a short header: the problem number and name, its difficult
 |---|---------|------------|----------|------|-------|----------|
 | 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | Easy | Java | O(n) | O(n) | [Two Sum.java](./Two%20Sum.java) |
 | 9 | [Palindrome Number](https://leetcode.com/problems/palindrome-number/) | Easy | C | O(log n) | O(1) | [Palindrome Number.c](./Palindrome%20Number.c) |
+| 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | Easy | Java | O(n) | O(1) | [Best Time to Buy and Sell Stock.java](./Best%20Time%20to%20Buy%20and%20Sell%20Stock.java) |
 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Easy | Java | O(n) | O(n) | [Contains Duplicate.java](./Contains%20Duplicate.java) |
 | 268 | [Missing Number](https://leetcode.com/problems/missing-number/) | Easy | Java | O(n) | O(1) | [Missing Number.java](./Missing%20Number.java) |
 | 283 | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) | Easy | Java | O(n) | O(1) | [Move Zeroes.java](./Move%20Zeroes.java) |
@@ -20,10 +21,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 7 |
+| Easy | 8 |
 | Medium | 0 |
 | Hard | 0 |
-| **Total** | **7** |
+| **Total** | **8** |
 
 ## Solution notes
 
@@ -206,6 +207,40 @@ class Solution {
 | Sort + two pointers | O(n log n) | O(n) | Best when the array is already sorted |
 
 **Pattern to remember:** whenever a problem asks *"find something that pairs with the current element"*, store what you've seen in a HashMap/HashSet and look up the partner in O(1). The same trick appears in *Contains Duplicate*, *Subarray Sum Equals K*, *Longest Consecutive Sequence*, and many more.
+
+### 121. Best Time to Buy and Sell Stock
+
+**Problem:** `prices[i]` is a stock's price on day `i`. Choose one day to buy and a **later** day to sell to get the biggest profit. If no profit is possible, return `0`.
+
+**Idea (track the cheapest buy so far):** The best sale on any day is today's price minus the lowest price seen *before* it. So walk the prices once, keeping two numbers: `buy`, the cheapest price so far, and `profit`, the best profit so far.
+
+**Steps:**
+1. Start with `buy = prices[0]` and `profit = 0`.
+2. For each price:
+   - if it is **lower than `buy`**, it becomes the new cheapest day to buy;
+   - otherwise, if selling today (`prices[i] - buy`) **beats `profit`**, update `profit`.
+3. Return `profit`. It stays `0` if prices only fall.
+
+**Example:** `prices = [7, 1, 5, 3, 6, 4]`
+
+| i | price | `buy` after | price − buy | `profit` after |
+|---|-------|-------------|-------------|----------------|
+| 0 | 7 | 7 | 0 | 0 |
+| 1 | 1 | **1** | — | 0 |
+| 2 | 5 | 1 | 4 | 4 |
+| 3 | 3 | 1 | 2 | 4 |
+| 4 | 6 | 1 | 5 | **5** |
+| 5 | 4 | 1 | 3 | 5 |
+
+Answer: buy at 1 (day 1), sell at 6 (day 4) → **5**. For `[7, 6, 4, 3, 1]`, `buy` keeps dropping, no sale ever pays, so the answer is **0**.
+
+**Why the order is safe:** `buy` is only ever a price from an earlier (or the same) day, so every profit counted is a real "buy first, sell later" trade.
+
+**Complexity:** one pass, so **O(n) time**; two variables, so **O(1) extra space**.
+
+**Why not brute force?** Trying every buy/sell pair with two loops is **O(n²)**, too slow for `n` up to 10^5.
+
+**Pattern to remember:** "best result using something from the past" → keep a running min (or max) of the past while you scan. This is a simple form of Kadane's algorithm, and it leads into *Best Time to Buy and Sell Stock II, III and IV*.
 
 ### 217. Contains Duplicate
 
