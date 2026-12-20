@@ -11,6 +11,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | Easy | Java | O(n) | O(n) | [Two Sum.java](./Two%20Sum.java) |
 | 9 | [Palindrome Number](https://leetcode.com/problems/palindrome-number/) | Easy | C | O(log n) | O(1) | [Palindrome Number.c](./Palindrome%20Number.c) |
 | 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | Easy | Java | O(n) | O(1) | [Best Time to Buy and Sell Stock.java](./Best%20Time%20to%20Buy%20and%20Sell%20Stock.java) |
+| 169 | [Majority Element](https://leetcode.com/problems/majority-element/) | Easy | Java | O(n) | O(1) | [Majority Element.java](./Majority%20Element.java) |
 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Easy | Java | O(n) | O(n) | [Contains Duplicate.java](./Contains%20Duplicate.java) |
 | 268 | [Missing Number](https://leetcode.com/problems/missing-number/) | Easy | Java | O(n) | O(1) | [Missing Number.java](./Missing%20Number.java) |
 | 283 | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) | Easy | Java | O(n) | O(1) | [Move Zeroes.java](./Move%20Zeroes.java) |
@@ -21,10 +22,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 8 |
+| Easy | 9 |
 | Medium | 0 |
 | Hard | 0 |
-| **Total** | **8** |
+| **Total** | **9** |
 
 ## Solution notes
 
@@ -241,6 +242,59 @@ Answer: buy at 1 (day 1), sell at 6 (day 4) → **5**. For `[7, 6, 4, 3, 1]`, `b
 **Why not brute force?** Trying every buy/sell pair with two loops is **O(n²)**, too slow for `n` up to 10^5.
 
 **Pattern to remember:** "best result using something from the past" → keep a running min (or max) of the past while you scan. This is a simple form of Kadane's algorithm, and it leads into *Best Time to Buy and Sell Stock II, III and IV*.
+
+### 169. Majority Element
+
+**Problem:** Given an array `nums` of size `n`, return the element that appears **more than `n / 2` times**. The majority element is guaranteed to exist.
+
+**Idea (Boyer–Moore Voting):** Think of it as a vote where every different pair of elements "cancels out". Pair each majority vote with one non-majority vote and knock both out: because the majority has more than half the votes, it can never be fully cancelled, so it is the one left standing at the end.
+
+**Steps:**
+1. Keep a `candidate` and a `count`, both starting at `0`.
+2. For each `num`:
+   - if `count == 0`, nobody is currently ahead, so `num` becomes the new `candidate`;
+   - if `num == candidate`, it votes **for** the candidate → `count++`;
+   - otherwise it votes **against** → `count--` (one cancels one).
+3. Return `candidate`.
+
+**Dry run 1:** `nums = [3, 2, 3]`
+
+| step | num | count == 0? | `candidate` | vote | `count` after |
+|------|-----|-------------|-------------|------|---------------|
+| 1 | 3 | yes → pick 3 | 3 | for | 1 |
+| 2 | 2 | no | 3 | against | 0 |
+| 3 | 3 | yes → pick 3 | 3 | for | 1 |
+
+Answer: **3**.
+
+**Dry run 2:** `nums = [2, 2, 1, 1, 1, 2, 2]`
+
+| step | num | count == 0? | `candidate` | vote | `count` after |
+|------|-----|-------------|-------------|------|---------------|
+| 1 | 2 | yes → pick 2 | 2 | for | 1 |
+| 2 | 2 | no | 2 | for | 2 |
+| 3 | 1 | no | 2 | against | 1 |
+| 4 | 1 | no | 2 | against | 0 |
+| 5 | 1 | yes → pick 1 | **1** | for | 1 |
+| 6 | 2 | no | 1 | against | 0 |
+| 7 | 2 | yes → pick 2 | **2** | for | 1 |
+
+Answer: **2**. Notice that `1` briefly took the lead at step 5, but the remaining `2`s cancelled it out. The candidate can change along the way; only the final one is guaranteed to be the majority.
+
+**Why it works:** whenever `count` drops to `0`, the prefix seen so far splits into pairs of different values, so at most half of it is the majority element. Throwing that prefix away leaves the majority element still with more than half of what remains. Repeat, and the last surviving candidate must be the majority.
+
+**Caveat:** this relies on the guarantee that a majority exists. Without it (e.g. `[1, 2, 3]` returns `3`), you would need a second pass to count how often `candidate` really appears.
+
+**Complexity:** one pass, so **O(n) time**; two variables, so **O(1) extra space**.
+
+**Other approaches:**
+| Approach | Time | Space | Notes |
+|----------|------|-------|-------|
+| HashMap of counts | O(n) | O(n) | Simple, but uses extra memory |
+| Sort, return `nums[n / 2]` | O(n log n) | O(1) | The middle of a sorted array must be the majority |
+| **Boyer–Moore Voting (this solution)** | **O(n)** | **O(1)** | Optimal on both time and space |
+
+**Pattern to remember:** "find the element that appears more than n/k times" → keep k−1 candidates with counters and cancel. With k = 3 this becomes *Majority Element II* (229).
 
 ### 217. Contains Duplicate
 
