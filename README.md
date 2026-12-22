@@ -14,6 +14,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | Easy | Java | O(n) | O(1) | [Best Time to Buy and Sell Stock.java](./Best%20Time%20to%20Buy%20and%20Sell%20Stock.java) |
 | 169 | [Majority Element](https://leetcode.com/problems/majority-element/) | Easy | Java | O(n) | O(1) | [Majority Element.java](./Majority%20Element.java) |
 | 189 | [Rotate Array](https://leetcode.com/problems/rotate-array/) | Medium | Java | O(n) | O(n) | [Rotate Array.java](./Rotate%20Array.java) |
+| 189 | [Rotate Array](https://leetcode.com/problems/rotate-array/) (in-place) | Medium | Java | O(n) | O(1) | [Rotate Array (In-Place).java](./Rotate%20Array%20%28In-Place%29.java) |
 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Easy | Java | O(n) | O(n) | [Contains Duplicate.java](./Contains%20Duplicate.java) |
 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Medium | Java | O(n) | O(1) | [Product of Array Except Self.java](./Product%20of%20Array%20Except%20Self.java) |
 | 268 | [Missing Number](https://leetcode.com/problems/missing-number/) | Easy | Java | O(n) | O(1) | [Missing Number.java](./Missing%20Number.java) |
@@ -373,6 +374,130 @@ Answer: **2**. Notice that `1` briefly took the lead at step 5, but the remainin
 | **Boyer–Moore Voting (this solution)** | **O(n)** | **O(1)** | Optimal on both time and space |
 
 **Pattern to remember:** "find the element that appears more than n/k times" → keep k−1 candidates with counters and cancel. With k = 3 this becomes *Majority Element II* (229).
+
+### 189. Rotate Array
+
+**Problem:** Given an integer array `nums`, rotate it to the **right** by `k` steps, changing `nums` itself (nothing is returned). Follow-up: do it with **O(1) extra space**.
+
+| Input | k | Result |
+|-------|---|--------|
+| `[1, 2, 3, 4, 5, 6, 7]` | 3 | `[5, 6, 7, 1, 2, 3, 4]` |
+| `[-1, -100, 3, 99]` | 2 | `[3, 99, -1, -100]` |
+
+This repo has two solutions:
+
+| File | Approach | Time | Extra space |
+|------|----------|------|-------------|
+| [Rotate Array.java](./Rotate%20Array.java) | Copy into a second array | O(n) | O(n) |
+| [Rotate Array (In-Place).java](./Rotate%20Array%20%28In-Place%29.java) | Reverse three times | O(n) | **O(1)** |
+
+#### Part 1 — Understanding the problem
+
+One step to the right moves every element one place along, and the last element wraps round to the front:
+
+```
+start    [1, 2, 3, 4, 5, 6, 7]
+1 step   [7, 1, 2, 3, 4, 5, 6]
+2 steps  [6, 7, 1, 2, 3, 4, 5]
+3 steps  [5, 6, 7, 1, 2, 3, 4]
+```
+
+Stop thinking about single steps and compare only the first and last lines. The array was cut into two blocks, and the blocks swapped places:
+
+```
+[ 1 2 3 4 | 5 6 7 ]   →   [ 5 6 7 | 1 2 3 4 ]
+  A          B              B       A
+  first n-k  last k
+```
+
+**So "rotate right by `k`" really means "move the last `k` elements to the front, keeping the order inside each block".** Both solutions are just different ways of turning `A B` into `B A`.
+
+**Why `k = k % n`?** Rotating `n` times brings every element back to where it started, so full turns do nothing and only the remainder matters. With `n = 7`, `k = 10` is the same as `k = 3`. Without this line, `k > n` would make the code use indexes outside the array.
+
+#### Part 2 — The logic: reverse three times
+
+**Key insight:** reversing the whole array puts the blocks in the right places, but leaves each block backwards. Reversing each block on its own then fixes its order.
+
+```
+original               1 2 3 4 | 5 6 7      A  B
+1. reverse everything  7 6 5 | 4 3 2 1      blocks swapped, each one backwards
+2. reverse first k     5 6 7 | 4 3 2 1      B is fixed
+3. reverse the rest    5 6 7 | 1 2 3 4      A is fixed → done
+```
+
+**Steps in the code:**
+
+| Line | Range reversed | What it achieves |
+|------|----------------|------------------|
+| `k=k%n` | — | removes full turns |
+| `reverse(nums, 0, n-1)` | whole array | swaps the two blocks |
+| `reverse(nums, 0, k-1)` | first `k` elements | restores the order of the block that moved to the front |
+| `reverse(nums, k, n-1)` | remaining `n - k` elements | restores the order of the other block |
+
+**The boundary:** the first block has `k` elements, so it covers indexes `0` to `k-1`, and the second block starts at `k`. The two ranges touch but never overlap.
+
+**The `reverse` helper (two pointers):** put `left` and `right` at the two ends of the range, swap their values, move both inwards, and stop when they meet.
+- `temp` is needed because `nums[left]=nums[right]` overwrites the left value; without saving it first, it would be lost.
+- `while (left<right)` stops at the middle. In an odd-length range the middle element is already in place. If the loop kept going, it would swap everything back.
+
+**Dry run 1:** `nums = [1, 2, 3, 4, 5, 6, 7]`, `k = 3` → `n = 7`, `k = 3 % 7 = 3`
+
+| Call | left, right | swap | `nums` after |
+|------|-------------|------|--------------|
+| `reverse(0, 6)` | 0, 6 | 1 ↔ 7 | `[7, 2, 3, 4, 5, 6, 1]` |
+| | 1, 5 | 2 ↔ 6 | `[7, 6, 3, 4, 5, 2, 1]` |
+| | 2, 4 | 3 ↔ 5 | `[7, 6, 5, 4, 3, 2, 1]` |
+| `reverse(0, 2)` | 0, 2 | 7 ↔ 5 | `[5, 6, 7, 4, 3, 2, 1]` |
+| `reverse(3, 6)` | 3, 6 | 4 ↔ 1 | `[5, 6, 7, 1, 3, 2, 4]` |
+| | 4, 5 | 3 ↔ 2 | `[5, 6, 7, 1, 2, 3, 4]` |
+
+Answer: **`[5, 6, 7, 1, 2, 3, 4]`**.
+
+**Dry run 2:** `nums = [-1, -100, 3, 99]`, `k = 2`
+
+| Call | `nums` after |
+|------|--------------|
+| `reverse(0, 3)` | `[99, 3, -100, -1]` |
+| `reverse(0, 1)` | `[3, 99, -100, -1]` |
+| `reverse(2, 3)` | `[3, 99, -1, -100]` |
+
+Answer: **`[3, 99, -1, -100]`**.
+
+**Edge cases:**
+- **`k = 0`, or `k` a multiple of `n`:** after `k % n`, `k` is `0`. `reverse(0, -1)` does nothing because `0 < -1` is false, and the other two calls both reverse the whole array, so it ends up unchanged. ✓
+- **`k > n`:** `nums = [1, 2]`, `k = 3` → `k = 1` → `[2, 1]`. ✓
+- **One element:** `left` and `right` are never apart, so nothing is swapped. ✓
+
+**Why it works for every index:** take an element at index `i`. Reversing the whole array sends it to `n-1-i`.
+- **If it is in the last `k`** (`i ≥ n-k`), it is now inside the first block. Reversing `0..k-1` sends position `p` to `k-1-p`, giving `k-1-(n-1-i) = i+k-n`.
+- **Otherwise**, it is in the second block. Reversing `k..n-1` sends position `p` to `k+n-1-p`, giving `k+n-1-(n-1-i) = i+k`.
+
+Both are exactly `(i + k) % n`, which is where a rotation by `k` should put it.
+
+**Complexity:** the first reverse does about `n/2` swaps and the other two do about `n/2` between them, so roughly `n` swaps in total → **O(n) time**. Only `temp` and a few indexes are used → **O(1) extra space**.
+
+#### Part 3 — How to build it yourself
+
+1. **Draw the before and after** for a small example and mark the two blocks.
+2. **Handle large `k` first:** `k = k % n`.
+3. **Write `reverse(nums, left, right)`** and check it alone on `[1, 2, 3]` and `[1, 2, 3, 4]` (odd and even lengths).
+4. **Call it three times:** everything, first `k`, the rest.
+5. **Test the edges:** `k = 0`, `k = n`, `k > n`, and a single element.
+
+**Common mistakes:**
+- Forgetting `k % n`, which goes out of bounds when `k > n`.
+- Using `reverse(nums, 0, k)` instead of `k-1`, so the blocks overlap by one element.
+- Reversing the first `k` and the rest **before** the whole array. With the same split at `k`, that rotates **left** by `k` instead.
+
+**Other approaches:**
+| Approach | Time | Extra space | Notes |
+|----------|------|-------------|-------|
+| Rotate by one, `k` times | O(n × k) | O(1) | Simple, but too slow for `n` and `k` up to 10^5 |
+| Second array (`Rotate Array.java`) | O(n) | O(n) | Copy the last `k`, then the first `n - k`, then copy back; easiest to follow |
+| Cyclic replacements | O(n) | O(1) | Move each element straight to `(i + k) % n`; the cycles are easy to get wrong |
+| **Three reversals (in-place solution)** | **O(n)** | **O(1)** | Meets the follow-up and is short to write |
+
+**Pattern to remember:** to swap two neighbouring blocks in place, reverse the whole thing, then reverse each block. The same trick solves *Reverse Words in a String II* (186): reverse the whole string, then reverse each word.
 
 ### 217. Contains Duplicate
 
