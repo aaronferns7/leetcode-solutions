@@ -17,6 +17,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 189 | [Rotate Array](https://leetcode.com/problems/rotate-array/) (in-place) | Medium | Java | O(n) | O(1) | [Rotate Array (In-Place).java](./Rotate%20Array%20%28In-Place%29.java) |
 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Easy | Java | O(n) | O(n) | [Contains Duplicate.java](./Contains%20Duplicate.java) |
 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Medium | Java | O(n) | O(1) | [Product of Array Except Self.java](./Product%20of%20Array%20Except%20Self.java) |
+| 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | Easy | Java | O(n) | O(1) | [Valid Anagram.java](./Valid%20Anagram.java) |
 | 268 | [Missing Number](https://leetcode.com/problems/missing-number/) | Easy | Java | O(n) | O(1) | [Missing Number.java](./Missing%20Number.java) |
 | 283 | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) | Easy | Java | O(n) | O(1) | [Move Zeroes.java](./Move%20Zeroes.java) |
 | 485 | [Max Consecutive Ones](https://leetcode.com/problems/max-consecutive-ones/) | Easy | Java | O(n) | O(1) | [Max Consecutive Ones.java](./Max%20Consecutive%20Ones.java) |
@@ -26,10 +27,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 9 |
+| Easy | 10 |
 | Medium | 3 |
 | Hard | 0 |
-| **Total** | **12** |
+| **Total** | **13** |
 
 ## Solution notes
 
@@ -608,6 +609,73 @@ Answer: **`[0, 0, 9, 0, 0]`**. No special case is needed for zeros: every index 
 | **Prefix in `answer` + running `right` (this solution)** | **O(n)** | **O(1)** | Meets the follow-up |
 
 **Pattern to remember:** "combine everything except position `i`" → precompute from the **left** and from the **right**, then join them at `i`. The same prefix/suffix trick shows up in *Trapping Rain Water* (42), *Candy* (135), and prefix sums for *Range Sum Query* (303).
+
+### 242. Valid Anagram
+
+**Problem:** Given two strings `s` and `t` of lowercase English letters, return `true` if `t` is an anagram of `s`: the same letters, each used the same number of times, in any order.
+
+| s | t | Output |
+|---|---|--------|
+| `"anagram"` | `"nagaram"` | `true` |
+| `"rat"` | `"car"` | `false` |
+
+**Idea (one counter array that must cancel out):** Order doesn't matter in an anagram, only **how many** of each letter there are. So keep one counter per letter, let `s` add to it and let `t` subtract from it. If both strings hold exactly the same letters, every `+1` is matched by a `-1` and all 26 counters finish at `0`.
+
+**Steps:**
+1. If the lengths differ, return `false`; the letter counts cannot match.
+2. Create `count`, an array of 26 zeros, one slot for each letter `a` to `z`.
+3. Loop `i` over both strings at once:
+   - `count[s.charAt(i)-'a']++` — a letter from `s` adds one;
+   - `count[t.charAt(i)-'a']--` — a letter from `t` takes one away.
+4. Check all 26 counters. If any is not `0`, one string has more of that letter, so return `false`.
+5. If every counter is `0`, return `true`.
+
+**What does `- 'a'` do?** A `char` is stored as a number, and the lowercase letters are consecutive (`'a'` = 97, `'b'` = 98, …, `'z'` = 122). Subtracting `'a'` turns a letter into an index from 0 to 25:
+
+| Letter | Calculation | Index |
+|--------|-------------|-------|
+| `'a'` | 97 − 97 | 0 |
+| `'g'` | 103 − 97 | 6 |
+| `'z'` | 122 − 97 | 25 |
+
+**Dry run 1:** `s = "anagram"`, `t = "nagaram"` (both length 7; only non-zero counters are shown)
+
+| i | s[i] (+1) | t[i] (−1) | `count` after |
+|---|-----------|-----------|---------------|
+| 0 | a | n | a: 1, n: −1 |
+| 1 | n | a | all 0 |
+| 2 | a | g | a: 1, g: −1 |
+| 3 | g | a | all 0 |
+| 4 | r | r | all 0 |
+| 5 | a | a | all 0 |
+| 6 | m | m | all 0 |
+
+Every counter is `0` → **`true`**. Counters may go negative along the way; only the final values matter.
+
+**Dry run 2:** `s = "rat"`, `t = "car"`
+
+| i | s[i] (+1) | t[i] (−1) | `count` after |
+|---|-----------|-----------|---------------|
+| 0 | r | c | r: 1, c: −1 |
+| 1 | a | a | r: 1, c: −1 |
+| 2 | t | r | t: 1, c: −1 |
+
+`c` is at −1 (`t` has a `c` that `s` doesn't), so the check returns **`false`**.
+
+**Why check the length first?** The loop runs `s.length()` times and reads both strings at the same index. If `t` were shorter, `t.charAt(i)` would throw an exception; if `t` were longer, its extra letters would never be counted, so `"ab"` and `"abc"` would wrongly return `true`.
+
+**Complexity:** one pass over the strings plus a fixed 26-step check, so **O(n) time**. The array always has 26 slots however long the strings are, so **O(1) extra space**.
+
+**Other approaches:**
+| Approach | Time | Space | Notes |
+|----------|------|-------|-------|
+| Sort both strings and compare | O(n log n) | O(n) | Short to write, but slower; needs `char[]` copies in Java |
+| HashMap of counts | O(n) | O(k) for k distinct characters | Works for any characters, with more overhead |
+| **26-counter array (this solution)** | **O(n)** | **O(1)** | Best fit when the input is only `a`–`z` |
+
+**Follow-up (Unicode input):** 26 slots are no longer enough, and `- 'a'` could give an index outside the array. Use a `HashMap<Integer, Integer>` keyed by code point (`s.codePoints()`) with the same add/subtract idea.
+
+**Pattern to remember:** "same letters, any order" → compare **counts**, not positions. The same counting idea solves *Group Anagrams* (49), *Ransom Note* (383) and *Find All Anagrams in a String* (438).
 
 ### 268. Missing Number
 
