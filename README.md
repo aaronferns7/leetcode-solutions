@@ -13,6 +13,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Medium | Java | O(n) | O(1) | [Maximum Subarray.java](./Maximum%20Subarray.java) |
 | 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | Easy | Java | O(n) | O(1) | [Best Time to Buy and Sell Stock.java](./Best%20Time%20to%20Buy%20and%20Sell%20Stock.java) |
 | 169 | [Majority Element](https://leetcode.com/problems/majority-element/) | Easy | Java | O(n) | O(1) | [Majority Element.java](./Majority%20Element.java) |
+| 189 | [Rotate Array](https://leetcode.com/problems/rotate-array/) | Medium | Java | O(n) | O(n) | [Rotate Array.java](./Rotate%20Array.java) |
 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Easy | Java | O(n) | O(n) | [Contains Duplicate.java](./Contains%20Duplicate.java) |
 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Medium | Java | O(n) | O(1) | [Product of Array Except Self.java](./Product%20of%20Array%20Except%20Self.java) |
 | 268 | [Missing Number](https://leetcode.com/problems/missing-number/) | Easy | Java | O(n) | O(1) | [Missing Number.java](./Missing%20Number.java) |
@@ -25,9 +26,9 @@ Each file starts with a short header: the problem number and name, its difficult
 | Difficulty | Solved |
 |------------|--------|
 | Easy | 9 |
-| Medium | 2 |
+| Medium | 3 |
 | Hard | 0 |
-| **Total** | **11** |
+| **Total** | **12** |
 
 ## Solution notes
 
