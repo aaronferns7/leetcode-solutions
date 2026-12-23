@@ -20,6 +20,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | Easy | Java | O(n) | O(1) | [Valid Anagram.java](./Valid%20Anagram.java) |
 | 268 | [Missing Number](https://leetcode.com/problems/missing-number/) | Easy | Java | O(n) | O(1) | [Missing Number.java](./Missing%20Number.java) |
 | 283 | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) | Easy | Java | O(n) | O(1) | [Move Zeroes.java](./Move%20Zeroes.java) |
+| 383 | [Ransom Note](https://leetcode.com/problems/ransom-note/) | Easy | Java | O(m + n) | O(1) | [Ransom Note.java](./Ransom%20Note.java) |
 | 485 | [Max Consecutive Ones](https://leetcode.com/problems/max-consecutive-ones/) | Easy | Java | O(n) | O(1) | [Max Consecutive Ones.java](./Max%20Consecutive%20Ones.java) |
 | 1929 | [Concatenation of Array](https://leetcode.com/problems/concatenation-of-array/) | Easy | Java | O(n) | O(n) | [Concatenation of Array.java](./Concatenation%20of%20Array.java) |
 
@@ -27,10 +28,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 10 |
+| Easy | 11 |
 | Medium | 3 |
 | Hard | 0 |
-| **Total** | **13** |
+| **Total** | **14** |
 
 ## Solution notes
 
@@ -694,3 +695,77 @@ Every counter is `0` → **`true`**. Counters may go negative along the way; onl
 **Complexity:** one pass over the array, so **O(n) time**, and only a few integer variables, so **O(1) extra space**. No sorting or extra set needed.
 
 **Note:** with LeetCode's constraint (`n ≤ 10^4`), `n * (n + 1) / 2` is about 5×10^7, well within `int`. For much larger `n`, an XOR approach (`ans ^= i ^ nums[i]` for every index, then `^= n`) avoids overflow entirely.
+
+### 383. Ransom Note
+
+**Problem:** Given two strings `ransomNote` and `magazine` of lowercase English letters, return `true` if `ransomNote` can be built using the letters of `magazine`. Each letter in `magazine` can be used only **once**.
+
+| ransomNote | magazine | Output |
+|------------|----------|--------|
+| `"a"` | `"b"` | `false` |
+| `"aa"` | `"ab"` | `false` |
+| `"aa"` | `"aab"` | `true` |
+
+**Idea (stock and spend):** Imagine cutting letters out of the magazine. First take stock: count how many of each letter it has. Then write the note one letter at a time, spending one from the stock each time. If a letter is needed and its stock is already `0`, the note can't be written. Order doesn't matter, only **how many** of each letter there are.
+
+**Steps:**
+1. If `ransomNote` is longer than `magazine`, return `false`; there aren't enough letters in total.
+2. Create `alphabet_c`, an array of 26 zeros, one slot for each letter `a` to `z`.
+3. Loop over `magazine` and do `alphabet_c[c-'a']++` for each letter. This builds the stock.
+4. Loop over `ransomNote`. For each letter `c`:
+   - if `alphabet_c[c-'a']==0`, none are left, so return `false`;
+   - otherwise do `alphabet_c[c-'a']--` to use one up.
+5. If the loop finishes, every letter was available, so return `true`.
+
+**What does `c-'a'` do?** It turns a letter into an array index: `'a'` → 0, `'b'` → 1, …, `'z'` → 25. The [Valid Anagram](#242-valid-anagram) notes explain it in full.
+
+**Dry run 1:** `ransomNote = "aa"`, `magazine = "aab"`
+
+Lengths are 2 and 3, so continue. Stock after counting the magazine: `a: 2, b: 1`.
+
+| Letter needed | Stock of that letter | Action | Stock after |
+|---------------|----------------------|--------|-------------|
+| a | 2 | use one | a: 1, b: 1 |
+| a | 1 | use one | a: 0, b: 1 |
+
+The whole note was written → **`true`**. The unused `b` doesn't matter.
+
+**Dry run 2:** `ransomNote = "aa"`, `magazine = "ab"`
+
+Lengths are 2 and 2, so continue. Stock: `a: 1, b: 1`.
+
+| Letter needed | Stock of that letter | Action | Stock after |
+|---------------|----------------------|--------|-------------|
+| a | 1 | use one | a: 0, b: 1 |
+| a | **0** | none left, stop | — |
+
+Returns **`false`**. The magazine does contain an `a`, but only one, which is why checking "is this letter present?" is not enough; we need counts.
+
+**Dry run 3:** `ransomNote = "a"`, `magazine = "b"` → stock is `b: 1`; the note needs an `a`, whose count is `0`, so the answer is **`false`**.
+
+**Why check for 0 *before* subtracting?** The count is how many copies are still available. At `0` there is nothing to take, so we must stop there. Subtracting first would also work, but the test would then have to be `< 0` instead of `== 0`.
+
+**Is the length check needed?** Not for correctness: a note longer than the magazine must run out of some letter, so the second loop would return `false` anyway. It is a shortcut that skips the counting when the answer is already obvious.
+
+**How is this different from Valid Anagram (242)?**
+
+| | Valid Anagram | Ransom Note |
+|---|---------------|-------------|
+| Question | Are the counts **equal**? | Does the magazine have **at least** enough? |
+| Length check | `!=` → `false` | note longer than magazine → `false` |
+| Leftover letters | Not allowed | Allowed |
+| Final check of all 26 counters | Needed | Not needed; running out is caught in the loop |
+
+**Complexity:** with `m = magazine.length()` and `n = ransomNote.length()`, each string is read once, so **O(m + n) time**. The counter array always has 26 slots, so the algorithm needs **O(1) extra space**.
+
+**Small tidy-up (optional):** `toCharArray()` copies each string into a new array, which strictly uses O(m + n) memory. Looping with `charAt(i)` avoids the copies and makes the solution truly O(1) space.
+
+**Other approaches:**
+| Approach | Time | Space | Notes |
+|----------|------|-------|-------|
+| For each note letter, search the magazine and remove it | O(m × n) | O(m) | Easy to think of, but rescans the magazine every time |
+| Sort both and use two pointers | O(m log m + n log n) | O(m + n) | Works, but sorting is unnecessary |
+| HashMap of counts | O(m + n) | O(k) for k distinct characters | Works for any characters, with more overhead |
+| **26-counter array (this solution)** | **O(m + n)** | **O(1)** | Best fit when the input is only `a`–`z` |
+
+**Pattern to remember:** "can A be built from B?" → count what B **has**, then subtract what A **needs**, and stop as soon as a count runs out.
