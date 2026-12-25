@@ -22,6 +22,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 283 | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) | Easy | Java | O(n) | O(1) | [Move Zeroes.java](./Move%20Zeroes.java) |
 | 383 | [Ransom Note](https://leetcode.com/problems/ransom-note/) | Easy | Java | O(m + n) | O(1) | [Ransom Note.java](./Ransom%20Note.java) |
 | 387 | [First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/) | Easy | Java | O(n²) | O(1) | [First Unique Character in a String.java](./First%20Unique%20Character%20in%20a%20String.java) |
+| 387 | [First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/) (counting) | Easy | Java | O(n) | O(1) | [First Unique Character in a String (Counting).java](./First%20Unique%20Character%20in%20a%20String%20%28Counting%29.java) |
 | 485 | [Max Consecutive Ones](https://leetcode.com/problems/max-consecutive-ones/) | Easy | Java | O(n) | O(1) | [Max Consecutive Ones.java](./Max%20Consecutive%20Ones.java) |
 | 1929 | [Concatenation of Array](https://leetcode.com/problems/concatenation-of-array/) | Easy | Java | O(n) | O(n) | [Concatenation of Array.java](./Concatenation%20of%20Array.java) |
 
@@ -781,6 +782,15 @@ Returns **`false`**. The magazine does contain an `a`, but only one, which is wh
 | `"loveleetcode"` | `2` | `l` and `o` repeat; `v` does not |
 | `"aabb"` | `-1` | every letter repeats |
 
+This repo has two solutions:
+
+| File | Approach | Time | Extra space |
+|------|----------|------|-------------|
+| [First Unique Character in a String.java](./First%20Unique%20Character%20in%20a%20String.java) | Compare with every other character | O(n²) | O(1) |
+| [First Unique Character in a String (Counting).java](./First%20Unique%20Character%20in%20a%20String%20%28Counting%29.java) | Count letters, then scan again | **O(n)** | O(1) |
+
+#### Part 1 — Brute force: compare with every other character
+
 **Idea (check each character against all the others):** Stand on one character and look through the whole string for a twin. If a twin exists, move on to the next character. If not, this character is unique. Because we try positions from left to right, the first unique one we find is automatically the answer.
 
 **Steps:**
@@ -832,33 +842,106 @@ Returns **`false`**. The magazine does contain an `a`, but only one, which is wh
 
 **Small tidy-up (optional):** use the primitive `boolean` instead of the wrapper class `Boolean`, since the flag is never `null`. `if(unique==true)` can also be written `if(unique)`. Behaviour is identical.
 
-**A faster way: count first, then look (O(n)).** This solution is accepted, but `n` can be up to 10^5, and it rescans the string for every character. Counting the letters once removes the inner loop. The `c-'a'` index trick is explained in the [Valid Anagram](#242-valid-anagram) notes.
+#### Part 2 — Count first, then look (O(n))
 
-```java
-class Solution {
-    public int firstUniqChar(String s) {
-        int[] count = new int[26];
-        for (int i = 0; i < s.length(); i++) {
-            count[s.charAt(i) - 'a']++;            // pass 1: how many of each letter
-        }
-        for (int i = 0; i < s.length(); i++) {
-            if (count[s.charAt(i) - 'a'] == 1) {   // pass 2: first letter with a count of 1
-                return i;
-            }
-        }
-        return -1;
-    }
-}
+**Key insight:** the brute force keeps asking the same question, "does this letter appear again?", and rescans the string for every answer. Count every letter **once**, and each later answer is a single array lookup.
+
+That splits the work into two passes with different jobs:
+
+| Pass | Question it answers | Why it can't be skipped |
+|------|---------------------|-------------------------|
+| 1 | How many times does each letter appear? | A letter is only known to be unique after the **whole** string has been read |
+| 2 | Which position comes first with a count of 1? | The counters store amounts, not positions, so the order has to come from the string |
+
+**Steps in the code:**
+
+| Line | What it does |
+|------|--------------|
+| `int alphabet_c[] = new int[26]` | One counter per letter. Java fills a new `int` array with `0`, so no setup loop is needed |
+| `char c = s.charAt(i)` | Reads the current letter |
+| `alphabet_c[c-'a']++` | Pass 1: adds 1 to that letter's counter |
+| `if(alphabet_c[c-'a']==1)` | Pass 2: does this letter appear exactly once in the whole string? |
+| `return i` | Stops at once; going left to right makes this the smallest index |
+| `return -1` | Reached only if every letter repeats |
+
+**How `c-'a'` picks the counter:** a `char` is a number underneath, and `'a'` to `'z'` are consecutive (97 to 122). Subtracting `'a'` turns a letter into an index from `0` to `25`:
+
+```
+'a' - 'a' = 97  - 97 = 0
+'l' - 'a' = 108 - 97 = 11
+'z' - 'a' = 122 - 97 = 25
 ```
 
-The second pass goes over the **string**, not the 26 counters, because the question asks for the first position in the string, not the first letter of the alphabet.
+**Dry run 1:** `s = "leetcode"`
+
+Pass 1, one letter at a time:
+
+| i | c | `c-'a'` | counter after |
+|---|---|---------|---------------|
+| 0 | l | 11 | l = 1 |
+| 1 | e | 4 | e = 1 |
+| 2 | e | 4 | e = 2 |
+| 3 | t | 19 | t = 1 |
+| 4 | c | 2 | c = 1 |
+| 5 | o | 14 | o = 1 |
+| 6 | d | 3 | d = 1 |
+| 7 | e | 4 | e = 3 |
+
+Pass 2: at `i = 0`, `l` has a count of 1 → return **`0`**.
+
+**Dry run 2:** `s = "loveleetcode"`
+
+After pass 1: `l = 2, o = 2, v = 1, e = 4, t = 1, c = 1, d = 1`
+
+| i | c | count | action |
+|---|---|-------|--------|
+| 0 | l | 2 | next |
+| 1 | o | 2 | next |
+| 2 | v | 1 | return **`2`** |
+
+`t`, `c` and `d` are unique too, but `v` comes before them in the string.
+
+**Dry run 3:** `s = "aabb"`
+
+After pass 1: `a = 2, b = 2`
+
+| i | c | count | action |
+|---|---|-------|--------|
+| 0 | a | 2 | next |
+| 1 | a | 2 | next |
+| 2 | b | 2 | next |
+| 3 | b | 2 | loop ends, return **`-1`** |
+
+**Why does pass 2 go over the string and not the 26 counters?** The counters are in **alphabetical** order. In `"leetcode"`, the first counter equal to 1 belongs to `c`, which sits at index `4`, but the right answer is `l` at index `0`.
+
+**Why can't it be done in the first pass?** At `i = 0` in `"aabb"`, the counter for `a` is 1, so checking while counting would return `0`. The second `a` hasn't been seen yet.
+
+**Edge cases:**
+- **One character (`"z"`):** its count is 1 → `0`. ✓
+- **Unique character at the very end (`"aabbc"`):** pass 2 skips `a, a, b, b` → `4`. ✓
+- **Other characters (capitals, spaces):** `c-'a'` would fall outside `0..25` and throw an exception. The problem promises only `a`–`z`, so this can't happen here.
+
+**Complexity:** two loops **one after the other**, not nested, so `n + n = 2n` steps → **O(n) time**. The array always has 26 slots however long the string is → **O(1) extra space**.
+
+| `n` | Brute force, worst case (about n²) | Counting (2n) |
+|-----|------------------------------------|---------------|
+| 10 | 100 | 20 |
+| 1,000 | 1,000,000 | 2,000 |
+| 100,000 | 10,000,000,000 | 200,000 |
+
+**LeetCode result:** accepted, 107 / 107 test cases, 6 ms runtime (beats 94.68%).
+
+**Common mistakes:**
+- Returning `c-'a'` (the letter's place in the alphabet) instead of `i` (its place in the string).
+- Checking `>= 1` instead of `== 1`; every letter in the string has a count of at least 1.
+- Putting `return -1` inside the second loop, which gives up after the first repeated letter.
 
 **Other approaches:**
 | Approach | Time | Space | Notes |
 |----------|------|-------|-------|
-| **Compare with every other character (this solution)** | **O(n²)** | **O(1)** | Easiest to reason about, but slow on long strings |
+| Compare with every other character (Part 1) | O(n²) | O(1) | Easiest to reason about, but slow on long strings |
 | `s.indexOf(c) == s.lastIndexOf(c)` for each character | O(n²) | O(1) | The same idea in one line using built-in methods |
 | HashMap of counts, two passes | O(n) | O(k) for k distinct characters | Works for any characters, with more overhead |
-| 26-counter array, two passes | O(n) | O(1) | Best fit when the input is only `a`–`z` |
+| **26-counter array, two passes (Part 2)** | **O(n)** | **O(1)** | Best fit when the input is only `a`–`z` |
 
 **Pattern to remember:** "first element that appears once" → count everything in one pass, then scan again **in the original order** and return the first with a count of 1.
