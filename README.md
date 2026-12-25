@@ -15,6 +15,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 169 | [Majority Element](https://leetcode.com/problems/majority-element/) | Easy | Java | O(n) | O(1) | [Majority Element.java](./Majority%20Element.java) |
 | 189 | [Rotate Array](https://leetcode.com/problems/rotate-array/) | Medium | Java | O(n) | O(n) | [Rotate Array.java](./Rotate%20Array.java) |
 | 189 | [Rotate Array](https://leetcode.com/problems/rotate-array/) (in-place) | Medium | Java | O(n) | O(1) | [Rotate Array (In-Place).java](./Rotate%20Array%20%28In-Place%29.java) |
+| 205 | [Isomorphic Strings](https://leetcode.com/problems/isomorphic-strings/) | Easy | Java | O(n) | O(1) | [Isomorphic Strings.java](./Isomorphic%20Strings.java) |
 | 217 | [Contains Duplicate](https://leetcode.com/problems/contains-duplicate/) | Easy | Java | O(n) | O(n) | [Contains Duplicate.java](./Contains%20Duplicate.java) |
 | 238 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Medium | Java | O(n) | O(1) | [Product of Array Except Self.java](./Product%20of%20Array%20Except%20Self.java) |
 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | Easy | Java | O(n) | O(1) | [Valid Anagram.java](./Valid%20Anagram.java) |
@@ -30,10 +31,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 12 |
+| Easy | 13 |
 | Medium | 3 |
 | Hard | 0 |
-| **Total** | **15** |
+| **Total** | **16** |
 
 ## Solution notes
 
@@ -502,6 +503,119 @@ Both are exactly `(i + k) % n`, which is where a rotation by `k` should put it.
 | **Three reversals (in-place solution)** | **O(n)** | **O(1)** | Meets the follow-up and is short to write |
 
 **Pattern to remember:** to swap two neighbouring blocks in place, reverse the whole thing, then reverse each block. The same trick solves *Reverse Words in a String II* (186): reverse the whole string, then reverse each word.
+
+### 205. Isomorphic Strings
+
+**Problem:** Given two strings `s` and `t` of the same length, return `true` if the characters of `s` can be replaced to get `t`. Every occurrence of a character must be replaced by the same character, the order must stay the same, and no two characters may map to the same character. A character may map to itself.
+
+| s | t | Output | Why |
+|---|---|--------|-----|
+| `"egg"` | `"add"` | `true` | `e → a`, `g → d` |
+| `"foo"` | `"bar"` | `false` | `o` would need to become both `a` and `r` |
+| `"paper"` | `"title"` | `true` | `p → t`, `a → i`, `e → l`, `r → e` |
+| `"badc"` | `"baba"` | `false` | `b` and `d` would both become `b` |
+
+**Idea (one HashMap, checked in both directions):** Build the replacement table while walking both strings together. The map stores **character of `s` → character of `t`**. At each index, the pair `(a, b)` must agree with everything already in the table.
+
+**The two rules:**
+
+| Rule | Broken by | Check in the code |
+|------|-----------|-------------------|
+| One character of `s` always becomes the **same** character of `t` | `"foo"` / `"bar"` (`o → a`, then `o → r`) | `map.get(a)!=b` |
+| Two different characters of `s` never become the **same** character of `t` | `"badc"` / `"baba"` (`b → b`, then `d → b`) | `map.containsValue(b)` |
+
+**Steps:**
+1. Create an empty `HashMap<Character, Character> map`.
+2. For each index `i`, let `a = s.charAt(i)` and `b = t.charAt(i)`.
+3. **If `a` is already a key**, its replacement is fixed. If `map.get(a)` is not `b`, return `false`; otherwise carry on.
+4. **If `a` is new**, look at `b`:
+   - if `b` is already a value, another character has claimed it, so return `false`;
+   - otherwise store the pair with `map.put(a,b)`.
+5. If the loop finishes, no rule was broken, so return `true`.
+
+**Dry run 1:** `s = "paper"`, `t = "title"`
+
+| i | a | b | `a` in map? | check | `map` after |
+|---|---|---|-------------|-------|-------------|
+| 0 | p | t | no | `t` not used → put | {p: t} |
+| 1 | a | i | no | `i` not used → put | {p: t, a: i} |
+| 2 | p | t | yes | `map.get(p)` is `t` ✓ | unchanged |
+| 3 | e | l | no | `l` not used → put | {p: t, a: i, e: l} |
+| 4 | r | e | no | `e` not used → put | {p: t, a: i, e: l, r: e} |
+
+Answer: **`true`**. At `i = 4`, `e` is already a **key**, but that doesn't matter: `containsValue` only asks whether it is already used as a replacement.
+
+**Dry run 2 (rule 1 broken):** `s = "foo"`, `t = "bar"`
+
+| i | a | b | `a` in map? | check | `map` after |
+|---|---|---|-------------|-------|-------------|
+| 0 | f | b | no | `b` not used → put | {f: b} |
+| 1 | o | a | no | `a` not used → put | {f: b, o: a} |
+| 2 | o | r | yes | `map.get(o)` is `a`, not `r` | return **`false`** |
+
+**Dry run 3 (rule 2 broken):** `s = "badc"`, `t = "baba"`
+
+| i | a | b | `a` in map? | check | `map` after |
+|---|---|---|-------------|-------|-------------|
+| 0 | b | b | no | `b` not used → put | {b: b} |
+| 1 | a | a | no | `a` not used → put | {b: b, a: a} |
+| 2 | d | b | no | `b` is **already a value** | return **`false`** |
+
+**Why is `containsValue` needed?** A HashMap keeps its *keys* unique, but its *values* can repeat. Without the check, `"badc"` / `"baba"` would store `d → b` next to `b → b` and wrongly return `true`.
+
+**Is `map.get(a)!=b` safe?** Yes. `map.get(a)` is a `Character` object and `b` is a primitive `char`, so Java unboxes the object and compares the actual characters. If **both** sides were `Character` objects, `!=` would compare references, and `.equals()` would be needed instead.
+
+**Complexity:** let `k` be the number of distinct characters.
+- `containsKey`, `get` and `put` are O(1) on average, and they run at most once per index → O(n).
+- `containsValue` scans the map, which is O(k). It only runs when `a` is new, and each time the pair is either stored or the method returns, so it runs at most `k` times → O(k²) in total.
+- The total is **O(n + k²)**. The problem only uses ASCII characters, so `k ≤ 128` is a constant: **O(n) time** and **O(1) extra space** (O(k) for a general character set).
+
+**Other approaches:**
+
+**A. Two HashMaps** — a second map from `t` back to `s` replaces the `containsValue` scan with an O(1) lookup.
+
+```java
+class Solution {
+    public boolean isIsomorphic(String s, String t) {
+        Map<Character, Character> st = new HashMap<>();
+        Map<Character, Character> ts = new HashMap<>();
+        for (int i = 0; i < s.length(); i++) {
+            char a = s.charAt(i), b = t.charAt(i);
+            if (st.containsKey(a) && st.get(a) != b) return false;   // a already has another partner
+            if (ts.containsKey(b) && ts.get(b) != a) return false;   // b already has another partner
+            st.put(a, b);
+            ts.put(b, a);
+        }
+        return true;
+    }
+}
+```
+
+**B. Last-seen positions** — two characters match only if they were both last seen at the same index.
+
+```java
+class Solution {
+    public boolean isIsomorphic(String s, String t) {
+        int[] lastS = new int[128];
+        int[] lastT = new int[128];
+        for (int i = 0; i < s.length(); i++) {
+            char a = s.charAt(i), b = t.charAt(i);
+            if (lastS[a] != lastT[b]) return false;
+            lastS[a] = i + 1;        // i + 1, so that 0 can mean "never seen"
+            lastT[b] = i + 1;
+        }
+        return true;
+    }
+}
+```
+
+| Approach | Time | Space | Notes |
+|----------|------|-------|-------|
+| **One HashMap + `containsValue` (this solution)** | **O(n + k²)** = O(n) for ASCII | **O(k)** = O(1) for ASCII | Follows the problem statement directly |
+| Two HashMaps | O(n) | O(k) | No value scan, so it also suits large character sets |
+| Last-seen arrays | O(n) | O(1) | No hashing or boxing; needs a small, fixed character set |
+
+**Pattern to remember:** "replace each X with a unique Y" → a one-to-one mapping, so check **both directions**. The same idea solves *Word Pattern* (290) and *Find and Replace Pattern* (890).
 
 ### 217. Contains Duplicate
 
