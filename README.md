@@ -21,6 +21,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 268 | [Missing Number](https://leetcode.com/problems/missing-number/) | Easy | Java | O(n) | O(1) | [Missing Number.java](./Missing%20Number.java) |
 | 283 | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) | Easy | Java | O(n) | O(1) | [Move Zeroes.java](./Move%20Zeroes.java) |
 | 383 | [Ransom Note](https://leetcode.com/problems/ransom-note/) | Easy | Java | O(m + n) | O(1) | [Ransom Note.java](./Ransom%20Note.java) |
+| 387 | [First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/) | Easy | Java | O(n²) | O(1) | [First Unique Character in a String.java](./First%20Unique%20Character%20in%20a%20String.java) |
 | 485 | [Max Consecutive Ones](https://leetcode.com/problems/max-consecutive-ones/) | Easy | Java | O(n) | O(1) | [Max Consecutive Ones.java](./Max%20Consecutive%20Ones.java) |
 | 1929 | [Concatenation of Array](https://leetcode.com/problems/concatenation-of-array/) | Easy | Java | O(n) | O(n) | [Concatenation of Array.java](./Concatenation%20of%20Array.java) |
 
@@ -28,10 +29,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 11 |
+| Easy | 12 |
 | Medium | 3 |
 | Hard | 0 |
-| **Total** | **14** |
+| **Total** | **15** |
 
 ## Solution notes
 
@@ -769,3 +770,95 @@ Returns **`false`**. The magazine does contain an `a`, but only one, which is wh
 | **26-counter array (this solution)** | **O(m + n)** | **O(1)** | Best fit when the input is only `a`–`z` |
 
 **Pattern to remember:** "can A be built from B?" → count what B **has**, then subtract what A **needs**, and stop as soon as a count runs out.
+
+### 387. First Unique Character in a String
+
+**Problem:** Given a string `s` of lowercase English letters, return the **index** of the first character that appears only once. If there isn't one, return `-1`.
+
+| Input | Output | Why |
+|-------|--------|-----|
+| `"leetcode"` | `0` | `l` appears once and comes first |
+| `"loveleetcode"` | `2` | `l` and `o` repeat; `v` does not |
+| `"aabb"` | `-1` | every letter repeats |
+
+**Idea (check each character against all the others):** Stand on one character and look through the whole string for a twin. If a twin exists, move on to the next character. If not, this character is unique. Because we try positions from left to right, the first unique one we find is automatically the answer.
+
+**Steps:**
+1. Loop `i` from `0` to `s.length() - 1`; this is the character being tested.
+2. Assume it is unique: `unique = true`.
+3. Loop `j` over the **whole** string. If `i != j` and `s.charAt(i) == s.charAt(j)`, a twin was found, so set `unique = false` and `break`.
+4. After the inner loop, if `unique` is still `true`, return `i`.
+5. If the outer loop finishes, every character had a twin, so return `-1`.
+
+**What each part is for:**
+
+| Code | Why it is needed |
+|------|------------------|
+| `i!=j` | Every character equals itself. Without this check, nothing would ever count as unique |
+| `break` | One twin is enough to rule a character out, so the rest of the scan is skipped |
+| `unique=true` inside the outer loop | The flag must be reset for each new character |
+| `return i` straight away | Left-to-right order means the first success is the smallest index |
+
+**Dry run 1:** `s = "leetcode"`
+
+| i | s[i] | twin found at | `unique` | action |
+|---|------|---------------|----------|--------|
+| 0 | l | none | true | return **`0`** |
+
+**Dry run 2:** `s = "loveleetcode"`
+
+| i | s[i] | twin found at | `unique` | action |
+|---|------|---------------|----------|--------|
+| 0 | l | j = 4 | false | next |
+| 1 | o | j = 9 | false | next |
+| 2 | v | none | true | return **`2`** |
+
+**Dry run 3:** `s = "aabb"`
+
+| i | s[i] | twin found at | `unique` | action |
+|---|------|---------------|----------|--------|
+| 0 | a | j = 1 | false | next |
+| 1 | a | j = 0 | false | next |
+| 2 | b | j = 3 | false | next |
+| 3 | b | j = 2 | false | loop ends, return **`-1`** |
+
+**Why must `j` start at `0` and not `i + 1`?** In *Two Sum* the inner loop can start at `i + 1`, because each pair only needs checking once. Here a twin may be **behind** us. In `"aabb"` at `i = 1`, looking only forward sees `b, b`, so the second `a` would wrongly be called unique and the answer would be `1` instead of `-1`.
+
+**Edge cases:**
+- **One character (`"z"`):** the only `j` equals `i`, so no twin is found → `0`. ✓
+- **Unique character at the very end (`"aabbc"`):** all the others are ruled out first → `4`. ✓
+
+**Complexity:** two nested loops over the string, so **O(n²) time** in the worst case. The `break` helps on many inputs but doesn't change the worst case: with half `a`s followed by half `b`s, every `b` has to walk past all the `a`s before it finds a twin. Only a flag and two indexes are used, so **O(1) extra space**.
+
+**Small tidy-up (optional):** use the primitive `boolean` instead of the wrapper class `Boolean`, since the flag is never `null`. `if(unique==true)` can also be written `if(unique)`. Behaviour is identical.
+
+**A faster way: count first, then look (O(n)).** This solution is accepted, but `n` can be up to 10^5, and it rescans the string for every character. Counting the letters once removes the inner loop. The `c-'a'` index trick is explained in the [Valid Anagram](#242-valid-anagram) notes.
+
+```java
+class Solution {
+    public int firstUniqChar(String s) {
+        int[] count = new int[26];
+        for (int i = 0; i < s.length(); i++) {
+            count[s.charAt(i) - 'a']++;            // pass 1: how many of each letter
+        }
+        for (int i = 0; i < s.length(); i++) {
+            if (count[s.charAt(i) - 'a'] == 1) {   // pass 2: first letter with a count of 1
+                return i;
+            }
+        }
+        return -1;
+    }
+}
+```
+
+The second pass goes over the **string**, not the 26 counters, because the question asks for the first position in the string, not the first letter of the alphabet.
+
+**Other approaches:**
+| Approach | Time | Space | Notes |
+|----------|------|-------|-------|
+| **Compare with every other character (this solution)** | **O(n²)** | **O(1)** | Easiest to reason about, but slow on long strings |
+| `s.indexOf(c) == s.lastIndexOf(c)` for each character | O(n²) | O(1) | The same idea in one line using built-in methods |
+| HashMap of counts, two passes | O(n) | O(k) for k distinct characters | Works for any characters, with more overhead |
+| 26-counter array, two passes | O(n) | O(1) | Best fit when the input is only `a`–`z` |
+
+**Pattern to remember:** "first element that appears once" → count everything in one pass, then scan again **in the original order** and return the first with a count of 1.
