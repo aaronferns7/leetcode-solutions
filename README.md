@@ -13,6 +13,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 14 | [Longest Common Prefix](https://leetcode.com/problems/longest-common-prefix/) | Easy | Java | O(n · m) | O(1) | [Longest Common Prefix.java](./Longest%20Common%20Prefix.java) |
 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Medium | Java | O(n) | O(1) | [Maximum Subarray.java](./Maximum%20Subarray.java) |
 | 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | Easy | Java | O(n) | O(1) | [Best Time to Buy and Sell Stock.java](./Best%20Time%20to%20Buy%20and%20Sell%20Stock.java) |
+| 136 | [Single Number](https://leetcode.com/problems/single-number/) | Easy | Java | O(n log n) | O(log n) | [Single Number.java](./Single%20Number.java) |
 | 169 | [Majority Element](https://leetcode.com/problems/majority-element/) | Easy | Java | O(n) | O(1) | [Majority Element.java](./Majority%20Element.java) |
 | 189 | [Rotate Array](https://leetcode.com/problems/rotate-array/) | Medium | Java | O(n) | O(n) | [Rotate Array.java](./Rotate%20Array.java) |
 | 189 | [Rotate Array](https://leetcode.com/problems/rotate-array/) (in-place) | Medium | Java | O(n) | O(1) | [Rotate Array (In-Place).java](./Rotate%20Array%20%28In-Place%29.java) |
@@ -33,10 +34,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 15 |
+| Easy | 16 |
 | Medium | 3 |
 | Hard | 0 |
-| **Total** | **18** |
+| **Total** | **19** |
 
 ## Solution notes
 
@@ -434,6 +435,119 @@ Answer: buy at 1 (day 1), sell at 6 (day 4) → **5**. For `[7, 6, 4, 3, 1]`, `b
 **Why not brute force?** Trying every buy/sell pair with two loops is **O(n²)**, too slow for `n` up to 10^5.
 
 **Pattern to remember:** "best result using something from the past" → keep a running min (or max) of the past while you scan. This is a simple form of Kadane's algorithm, and it leads into *Best Time to Buy and Sell Stock II, III and IV*.
+
+### 136. Single Number
+
+**Problem:** Given a non-empty array `nums` where every element appears **twice** except for one, return the element that appears only **once**.
+
+| Input | Output | Why |
+|-------|--------|-----|
+| `[2,2,1]` | `1` | `2` has a partner; `1` does not |
+| `[4,1,2,1,2]` | `4` | `1` and `2` have partners; `4` does not |
+| `[1]` | `1` | the only element |
+
+**Idea (sort, then check in pairs):** Imagine a pile of socks with one odd sock. Line them up so matching socks are side by side, then pick them up two at a time. The first time the two in your hand don't match, the first of them is the odd one. Sorting does the lining up, because it puts equal numbers next to each other.
+
+**Steps:**
+1. Sort `nums`.
+2. Loop `i` over `0, 2, 4, …`, moving two places each time, and compare `nums[i]` with `nums[i+1]`.
+3. If they differ, `nums[i]` has no partner, so return it.
+4. If the loop finishes, every pair matched, so the single number is the one left over at the end: return `nums[nums.length - 1]`.
+
+**What each part is for:**
+
+| Code | Why it is needed |
+|------|------------------|
+| `Arrays.sort(nums)` | Puts the two copies of each number side by side |
+| `i=i+2` | Jumps over a whole matched pair, so `i` always lands on the start of the next one |
+| `i<nums.length-1` | Keeps `nums[i+1]` inside the array |
+| `return nums[i]` | The first mismatch means `nums[i]` is alone |
+| `return nums[nums.length - 1]` | Handles a single number that is the largest, and so sorted to the end |
+
+**Dry run 1 (single number first):** `nums = [2,2,1]` → sorted `[1,2,2]`
+
+| i | nums[i] | nums[i+1] | match? | action |
+|---|---------|-----------|--------|--------|
+| 0 | 1 | 2 | no | return **`1`** |
+
+**Dry run 2 (single number last):** `nums = [4,1,2,1,2]` → sorted `[1,1,2,2,4]`
+
+| i | nums[i] | nums[i+1] | match? | action |
+|---|---------|-----------|--------|--------|
+| 0 | 1 | 1 | yes | next pair |
+| 2 | 2 | 2 | yes | next pair |
+| 4 | — | — | — | `4 < 4` is false, loop ends |
+
+Return the last element → **`4`**.
+
+**Dry run 3 (single number in the middle):** `nums = [5,3,1,5,1]` → sorted `[1,1,3,5,5]`
+
+| i | nums[i] | nums[i+1] | match? | action |
+|---|---------|-----------|--------|--------|
+| 0 | 1 | 1 | yes | next pair |
+| 2 | 3 | 5 | no | return **`3`** |
+
+**Why is it `nums[i]` and not `nums[i+1]`?** Everything before index `i` has already been matched off in pairs. If `nums[i]` had a partner, sorting would have put it at `i+1`. It isn't there, so `nums[i]` is the single one. `nums[i+1]` is just the start of the next pair.
+
+**Why step by 2 and not 1?** With `i++`, the loop would also compare the *end* of one pair with the *start* of the next. In `[1,1,2,2,4]`, at `i = 1` it would see `1` and `2`, and wrongly return `1`.
+
+**Edge cases:**
+- **One element (`[1]`):** `0 < 0` is false, so the loop is skipped and the last element, `1`, is returned. ✓
+- **Negative numbers (`[-1,-1,-2]`):** sorted to `[-2,-1,-1]`, and the first pair differs → `-2`. ✓
+- **Array length:** it is always odd (pairs plus one), so exactly one element is left over when every pair matches.
+
+**Complexity:** sorting takes O(n log n) and the loop checks at most `n / 2` pairs, so the sort dominates → **O(n log n) time**. The loop needs only one index; the sort uses about O(log n) stack space → **O(log n) extra space**. The sort also reorders the caller's array.
+
+**LeetCode result:** accepted, 61 / 61 test cases, 10 ms runtime (beats 26.41%), 46.59 MB memory (beats 27.23%).
+
+**Can it be faster?** Yes. The problem statement asks for **linear time and constant extra space**. Sorting is accepted by the judge but doesn't meet that target. XOR does.
+
+**Optimal alternative: XOR.** Three facts about `^` do all the work:
+
+| Rule | Example | Meaning |
+|------|---------|---------|
+| `a ^ a = 0` | `5 ^ 5 = 0` | A number cancels itself |
+| `a ^ 0 = a` | `5 ^ 0 = 5` | Zero changes nothing |
+| Order doesn't matter | `4 ^ 1 ^ 1 = 1 ^ 4 ^ 1` | Partners cancel even when they are far apart |
+
+XOR everything together: each pair becomes `0`, and only the single number is left.
+
+```java
+class Solution {
+    public int singleNumber(int[] nums) {
+        int result = 0;
+        for (int num : nums) {
+            result ^= num;
+        }
+        return result;
+    }
+}
+```
+
+Dry run on `[4,1,2,1,2]`:
+
+| num | `result` before | `result ^ num` | in binary |
+|-----|-----------------|----------------|-----------|
+| 4 | 0 | 4 | `000 ^ 100 = 100` |
+| 1 | 4 | 5 | `100 ^ 001 = 101` |
+| 2 | 5 | 7 | `101 ^ 010 = 111` |
+| 1 | 7 | 6 | `111 ^ 001 = 110` |
+| 2 | 6 | **4** | `110 ^ 010 = 100` |
+
+**Common mistakes:**
+- Looping to `i < nums.length`, which reads `nums[i+1]` past the end when the single number is last.
+- Leaving out the final `return`, which misses a single number that sorts to the end (and doesn't compile).
+- Comparing neighbours without sorting first; in `[4,1,2,1,2]` the partners aren't side by side.
+
+**Other approaches:**
+| Approach | Time | Space | Notes |
+|----------|------|-------|-------|
+| For each number, search for its partner | O(n²) | O(1) | Easiest to think of, but slow |
+| **Sort, then check pairs (this solution)** | **O(n log n)** | **O(log n)** | Short and easy to follow, but reorders the array |
+| HashMap of counts, or a HashSet (add, remove on repeat) | O(n) | O(n) | Linear, but uses extra memory |
+| XOR everything | O(n) | O(1) | Optimal; meets the problem's stated limits |
+
+**Pattern to remember:** "everything appears twice except one" → XOR cancels the pairs. More generally, sorting brings equal values together, so duplicates can be checked by looking only at neighbours.
 
 ### 169. Majority Element
 
