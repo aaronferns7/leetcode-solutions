@@ -10,6 +10,7 @@ Each file starts with a short header: the problem number and name, its difficult
 |---|---------|------------|----------|------|-------|----------|
 | 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | Easy | Java | O(n) | O(n) | [Two Sum.java](./Two%20Sum.java) |
 | 9 | [Palindrome Number](https://leetcode.com/problems/palindrome-number/) | Easy | C | O(log n) | O(1) | [Palindrome Number.c](./Palindrome%20Number.c) |
+| 14 | [Longest Common Prefix](https://leetcode.com/problems/longest-common-prefix/) | Easy | Java | O(n · m) | O(1) | [Longest Common Prefix.java](./Longest%20Common%20Prefix.java) |
 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Medium | Java | O(n) | O(1) | [Maximum Subarray.java](./Maximum%20Subarray.java) |
 | 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | Easy | Java | O(n) | O(1) | [Best Time to Buy and Sell Stock.java](./Best%20Time%20to%20Buy%20and%20Sell%20Stock.java) |
 | 169 | [Majority Element](https://leetcode.com/problems/majority-element/) | Easy | Java | O(n) | O(1) | [Majority Element.java](./Majority%20Element.java) |
@@ -31,10 +32,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 13 |
+| Easy | 14 |
 | Medium | 3 |
 | Hard | 0 |
-| **Total** | **16** |
+| **Total** | **17** |
 
 ## Solution notes
 
@@ -217,6 +218,112 @@ class Solution {
 | Sort + two pointers | O(n log n) | O(n) | Best when the array is already sorted |
 
 **Pattern to remember:** whenever a problem asks *"find something that pairs with the current element"*, store what you've seen in a HashMap/HashSet and look up the partner in O(1). The same trick appears in *Contains Duplicate*, *Subarray Sum Equals K*, *Longest Consecutive Sequence*, and many more.
+
+### 14. Longest Common Prefix
+
+**Problem:** Given an array of strings `strs`, return the longest prefix shared by **all** of them. If there is no common prefix, return the empty string `""`.
+
+| strs | Output | Why |
+|------|--------|-----|
+| `["flower","flow","flight"]` | `"fl"` | all three start with `fl`, then `o`, `o`, `i` differ |
+| `["dog","racecar","car"]` | `""` | the very first characters already differ |
+| `["abc","ab","abcd"]` | `"ab"` | `"ab"` ends, so the prefix cannot be longer |
+
+**Idea (vertical scanning):** Write the strings under each other and read them **column by column**. The common prefix continues as long as every string has the same character in the column, and stops at the first column that fails.
+
+```
+index:   0   1   2   3   4   5
+         f   l   o   w   e   r
+         f   l   o   w
+         f   l   i   g   h   t
+         ✓   ✓   ✗  → stop at i = 2, answer = "fl"
+```
+
+The common prefix is always a prefix of **every** string, so any one of them can be the reference. The code uses `strs[0]`.
+
+**Steps:**
+1. The outer loop moves `i` over the characters (columns) of `strs[0]`.
+2. The inner loop moves `j` over the other strings, starting at `1` because `strs[0]` doesn't need comparing with itself.
+3. The column fails if either condition is true:
+   - `i == strs[j].length()`: `strs[j]` has ended, so it has no character at `i`;
+   - `strs[j].charAt(i) != strs[0].charAt(i)`: the characters are different.
+4. When a column fails, columns `0` to `i - 1` all matched, so return `strs[0].substring(0, i)` (the end index `i` is not included).
+5. If the outer loop finishes, every character of `strs[0]` matched, so return `strs[0]`.
+
+**Dry run 1 (different character):** `strs = ["flower","flow","flight"]`
+
+| i | `strs[0]` char | j = 1 (`"flow"`) | j = 2 (`"flight"`) | result |
+|---|----------------|------------------|--------------------|--------|
+| 0 | f | f ✓ | f ✓ | next column |
+| 1 | l | l ✓ | l ✓ | next column |
+| 2 | o | o ✓ | i ✗ | return `substring(0, 2)` = **`"fl"`** |
+
+**Dry run 2 (a string ends):** `strs = ["abc","ab","abcd"]`
+
+| i | `strs[0]` char | j = 1 (`"ab"`) | j = 2 (`"abcd"`) | result |
+|---|----------------|----------------|------------------|--------|
+| 0 | a | a ✓ | a ✓ | next column |
+| 1 | b | b ✓ | b ✓ | next column |
+| 2 | c | `i == length` (2) ✗ | not checked | return `substring(0, 2)` = **`"ab"`** |
+
+**Dry run 3 (no common prefix):** `strs = ["dog","racecar","car"]` → at `i = 0`, `d` and `r` differ, so it returns `substring(0, 0)`, which is **`""`**.
+
+**Why does the length check come first?** `||` stops as soon as its left side is `true`. When `strs[j]` has ended, `charAt(i)` is never called. With the two conditions swapped, `"ab".charAt(2)` would throw a `StringIndexOutOfBoundsException`.
+
+**Edge cases:**
+
+| Case | What happens |
+|------|--------------|
+| Only one string, `["a"]` | the inner loop never runs, so it returns `strs[0]` = `"a"` |
+| First string is empty, `["", "b"]` | the outer loop never runs, so it returns `strs[0]` = `""` |
+| Another string is empty, `["a", ""]` | `i == length` is true at `i = 0`, so it returns `""` |
+| All strings are equal | no column fails, so it returns the whole of `strs[0]` |
+
+**Complexity:** let `n` be the number of strings and `m` the length of `strs[0]`.
+- At most `m` columns are checked, with `n - 1` comparisons in each: **O(n · m) time**. It stops at the first failing column, so it is often much faster.
+- Only two loop counters are used: **O(1) extra space**, not counting the returned string.
+
+**Other approaches:**
+
+**A. Horizontal scanning** — start with the whole first string as the prefix and shorten it until each string starts with it.
+
+```java
+class Solution {
+    public String longestCommonPrefix(String[] strs) {
+        String prefix = strs[0];
+        for (int j = 1; j < strs.length; j++) {
+            while (!strs[j].startsWith(prefix)) {
+                prefix = prefix.substring(0, prefix.length() - 1);   // drop the last character
+            }
+        }
+        return prefix;
+    }
+}
+```
+
+**B. Sort, then compare the first and last** — in sorted order the first and last strings differ the earliest, so whatever they share is shared by everything between them.
+
+```java
+class Solution {
+    public String longestCommonPrefix(String[] strs) {
+        Arrays.sort(strs);
+        String first = strs[0], last = strs[strs.length - 1];
+        int i = 0;
+        while (i < first.length() && i < last.length() && first.charAt(i) == last.charAt(i)) {
+            i++;
+        }
+        return first.substring(0, i);
+    }
+}
+```
+
+| Approach | Time | Extra space | Notes |
+|----------|------|-------------|-------|
+| **Vertical scanning (this solution)** | **O(n · m)** | **O(1)** | Stops at the first mismatch, even if it is in the last string |
+| Horizontal scanning | O(n · m + m²) | O(m) | Easy to read, but creates a new string each time the prefix shrinks |
+| Sort and compare | O(L · n log n) for strings up to length L | O(n) for the sort | Short comparison step, but sorting is extra work and reorders the input |
+
+**Pattern to remember:** "what do **all** of these share from the start?" → fix one as the reference, compare position by position, and stop at the first mismatch. Always check the length **before** calling `charAt`.
 
 ### 53. Maximum Subarray
 
