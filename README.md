@@ -14,6 +14,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Medium | Java | O(n) | O(1) | [Maximum Subarray.java](./Maximum%20Subarray.java) |
 | 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | Easy | Java | O(n) | O(1) | [Best Time to Buy and Sell Stock.java](./Best%20Time%20to%20Buy%20and%20Sell%20Stock.java) |
 | 136 | [Single Number](https://leetcode.com/problems/single-number/) | Easy | Java | O(n log n) | O(log n) | [Single Number.java](./Single%20Number.java) |
+| 136 | [Single Number](https://leetcode.com/problems/single-number/) (XOR) | Easy | Java | O(n) | O(1) | [Single Number (XOR).java](./Single%20Number%20%28XOR%29.java) |
 | 169 | [Majority Element](https://leetcode.com/problems/majority-element/) | Easy | Java | O(n) | O(1) | [Majority Element.java](./Majority%20Element.java) |
 | 189 | [Rotate Array](https://leetcode.com/problems/rotate-array/) | Medium | Java | O(n) | O(n) | [Rotate Array.java](./Rotate%20Array.java) |
 | 189 | [Rotate Array](https://leetcode.com/problems/rotate-array/) (in-place) | Medium | Java | O(n) | O(1) | [Rotate Array (In-Place).java](./Rotate%20Array%20%28In-Place%29.java) |
@@ -446,7 +447,16 @@ Answer: buy at 1 (day 1), sell at 6 (day 4) → **5**. For `[7, 6, 4, 3, 1]`, `b
 | `[4,1,2,1,2]` | `4` | `1` and `2` have partners; `4` does not |
 | `[1]` | `1` | the only element |
 
-**Idea (sort, then check in pairs):** Imagine a pile of socks with one odd sock. Line them up so matching socks are side by side, then pick them up two at a time. The first time the two in your hand don't match, the first of them is the odd one. Sorting does the lining up, because it puts equal numbers next to each other.
+This repo has two solutions:
+
+| File | Approach | Time | Extra space |
+|------|----------|------|-------------|
+| [Single Number.java](./Single%20Number.java) | Sort, then check in pairs | O(n log n) | O(log n) |
+| [Single Number (XOR).java](./Single%20Number%20%28XOR%29.java) | XOR everything together | **O(n)** | **O(1)** |
+
+#### Part 1 — Sort, then check in pairs
+
+**Idea (line up the pairs):** Imagine a pile of socks with one odd sock. Line them up so matching socks are side by side, then pick them up two at a time. The first time the two in your hand don't match, the first of them is the odd one. Sorting does the lining up, because it puts equal numbers next to each other.
 
 **Steps:**
 1. Sort `nums`.
@@ -500,54 +510,177 @@ Return the last element → **`4`**.
 
 **LeetCode result:** accepted, 61 / 61 test cases, 10 ms runtime (beats 26.41%), 46.59 MB memory (beats 27.23%).
 
-**Can it be faster?** Yes. The problem statement asks for **linear time and constant extra space**. Sorting is accepted by the judge but doesn't meet that target. XOR does.
-
-**Optimal alternative: XOR.** Three facts about `^` do all the work:
-
-| Rule | Example | Meaning |
-|------|---------|---------|
-| `a ^ a = 0` | `5 ^ 5 = 0` | A number cancels itself |
-| `a ^ 0 = a` | `5 ^ 0 = 5` | Zero changes nothing |
-| Order doesn't matter | `4 ^ 1 ^ 1 = 1 ^ 4 ^ 1` | Partners cancel even when they are far apart |
-
-XOR everything together: each pair becomes `0`, and only the single number is left.
-
-```java
-class Solution {
-    public int singleNumber(int[] nums) {
-        int result = 0;
-        for (int num : nums) {
-            result ^= num;
-        }
-        return result;
-    }
-}
-```
-
-Dry run on `[4,1,2,1,2]`:
-
-| num | `result` before | `result ^ num` | in binary |
-|-----|-----------------|----------------|-----------|
-| 4 | 0 | 4 | `000 ^ 100 = 100` |
-| 1 | 4 | 5 | `100 ^ 001 = 101` |
-| 2 | 5 | 7 | `101 ^ 010 = 111` |
-| 1 | 7 | 6 | `111 ^ 001 = 110` |
-| 2 | 6 | **4** | `110 ^ 010 = 100` |
+**Can it be faster?** Yes. The problem statement asks for **linear time and constant extra space**. Sorting is accepted by the judge but doesn't meet that target. Part 2 does.
 
 **Common mistakes:**
 - Looping to `i < nums.length`, which reads `nums[i+1]` past the end when the single number is last.
 - Leaving out the final `return`, which misses a single number that sorts to the end (and doesn't compile).
 - Comparing neighbours without sorting first; in `[4,1,2,1,2]` the partners aren't side by side.
 
+#### Part 2 — XOR everything (O(n))
+
+**Key insight:** we never need to know *where* a number's partner is. We only need the two copies to **cancel each other out**, and the XOR operator does exactly that.
+
+**What is XOR (`^`)?** It compares two numbers bit by bit. The result is `1` where the bits are **different** and `0` where they are the **same**:
+
+| a | b | a ^ b |
+|---|---|-------|
+| 0 | 0 | 0 |
+| 0 | 1 | 1 |
+| 1 | 0 | 1 |
+| 1 | 1 | **0** |
+
+For example, `5 ^ 3`:
+
+```
+  5 = 101
+  3 = 011
+      ---
+      110 = 6
+```
+
+Think of it as a light switch: a `1` flips the switch and a `0` leaves it alone. Flip the same switch twice and it is back where it started.
+
+**The rules that make it work:**
+
+| Rule | Example | Meaning here |
+|------|---------|--------------|
+| `a ^ a = 0` | `5 ^ 5 = 0` | A number cancels its own copy |
+| `a ^ 0 = a` | `5 ^ 0 = 5` | Zero changes nothing, so the leftover number survives intact |
+| `a ^ b = b ^ a` | `4 ^ 1 = 1 ^ 4` | The numbers can be swapped around |
+| `(a ^ b) ^ c = a ^ (b ^ c)` | `(4 ^ 1) ^ 2 = 4 ^ (1 ^ 2)` | The numbers can be grouped in any way |
+
+The last two rules together mean **order doesn't matter**. That is why no sorting is needed: partners cancel even when they are far apart.
+
+**The whole solution in one line of maths**, for `[4,1,2,1,2]`:
+
+```
+  4 ^ 1 ^ 2 ^ 1 ^ 2
+= 4 ^ (1 ^ 1) ^ (2 ^ 2)     put partners together
+= 4 ^ 0 ^ 0                 each pair becomes 0
+= 4                         0 changes nothing
+```
+
+**Steps:**
+1. Start with `result = 0`.
+2. Go through the array once and XOR each number into `result`.
+3. After the last number, every pair has cancelled, so `result` is the single number. Return it.
+
+**What each part is for:**
+
+| Code | Why it is needed |
+|------|------------------|
+| `int result=0` | `0` is the neutral starting value: `0 ^ a = a`, so it doesn't affect the answer |
+| `i<nums.length` | Every element must be included. Nothing reads `i+1`, so going up to the last index is safe |
+| `result=result^nums[i]` | Adds a number the first time it is seen and cancels it the second time |
+| `return result` **after** the loop | Until the whole array has been read, some numbers may still be waiting for their partner |
+
+**Dry run 1:** `nums = [2,2,1]`
+
+| i | nums[i] | `result` before | in binary | `result` after |
+|---|---------|-----------------|-----------|----------------|
+| 0 | 2 | 0 | `00 ^ 10 = 10` | 2 |
+| 1 | 2 | 2 | `10 ^ 10 = 00` | 0 (the `2`s cancelled) |
+| 2 | 1 | 0 | `00 ^ 01 = 01` | 1 |
+
+Return **`1`**.
+
+**Dry run 2 (partners not next to each other):** `nums = [4,1,2,1,2]`
+
+| i | nums[i] | `result` before | in binary | `result` after | still without a partner |
+|---|---------|-----------------|-----------|----------------|-------------------------|
+| 0 | 4 | 0 | `000 ^ 100 = 100` | 4 | 4 |
+| 1 | 1 | 4 | `100 ^ 001 = 101` | 5 | 4, 1 |
+| 2 | 2 | 5 | `101 ^ 010 = 111` | 7 | 4, 1, 2 |
+| 3 | 1 | 7 | `111 ^ 001 = 110` | 6 | 4, 2 |
+| 4 | 2 | 6 | `110 ^ 010 = 100` | 4 | 4 |
+
+Return **`4`**. The values in between (`5`, `7`, `6`) aren't answers to anything; each is just the XOR of the numbers still waiting for a partner.
+
+**Dry run 3 (single number in the middle):** `nums = [7,3,5,3,7]`
+
+| i | nums[i] | `result` before | in binary | `result` after |
+|---|---------|-----------------|-----------|----------------|
+| 0 | 7 | 0 | `000 ^ 111 = 111` | 7 |
+| 1 | 3 | 7 | `111 ^ 011 = 100` | 4 |
+| 2 | 5 | 4 | `100 ^ 101 = 001` | 1 |
+| 3 | 3 | 1 | `001 ^ 011 = 010` | 2 |
+| 4 | 7 | 2 | `010 ^ 111 = 101` | 5 |
+
+Return **`5`**.
+
+**Another way to see it: count the 1s in each column.** XORing many numbers gives a `1` in a column only if that column holds an **odd** number of `1`s. Take `[5,3,5]`:
+
+```
+            4s  2s  1s
+  5     =   1   0   1
+  3     =   0   1   1
+  5     =   1   0   1
+            ---------
+  count     2   1   3
+  odd?      no  yes yes
+  result    0   1   1   = 3
+```
+
+A pair always adds `0` or `2` to a column, which never changes odd to even or even to odd. So whether a column ends up odd is decided by the single number alone, and the result copies its bits exactly.
+
+**Why must `result` start at `0`?** Any other starting value would be mixed into the answer. Starting at `1`, `[2,2,1]` would give `1 ^ 2 ^ 2 ^ 1 = 0` instead of `1`.
+
+**Edge cases:**
+- **One element (`[1]`):** `0 ^ 1 = 1`. ✓
+- **The single number is `0` (`[3,0,3]`):** `3 ^ 0 ^ 3 = 0`, which is the right answer. ✓
+- **Negative numbers (`[-1,-1,-2]`):** `-1 ^ -1 = 0`, then `0 ^ -2 = -2`. XOR works on all 32 bits, including the sign bit, so negatives need no special handling. ✓
+- **Very large numbers:** XOR never carries from one column to the next, so it can't overflow the way a sum can. ✓
+
+**When does this trick stop working?**
+
+| Situation | XOR gives | Works? |
+|-----------|-----------|--------|
+| Others appear an **even** number of times (2, 4, 6…) | the single number | Yes |
+| Others appear **three** times (*Single Number II*, 137) | `a ^ a ^ a = a`, so nothing cancels | No |
+| **Two** numbers appear once (*Single Number III*, 260) | the XOR of those two mixed together | Not by itself; an extra step must separate them |
+
+**Complexity:** one pass with one XOR per element → **O(n) time**. Only `result` and `i` are stored, however long the array is → **O(1) extra space**. This meets both limits in the problem statement, and the caller's array is left unchanged.
+
+**LeetCode result:** accepted, 61 / 61 test cases, 1 ms runtime (beats 99.92%), 46.09 MB memory (beats 93.65%).
+
+**Common mistakes:**
+- Reading `^` as "to the power of". In Java it is XOR; powers use `Math.pow`.
+- Returning from inside the loop, before all the partners have been seen.
+- Using `|` (OR) or `&` (AND) instead. Neither cancels: `2 | 2` and `2 & 2` are both `2`.
+- Mixing `^` and `==` without brackets. `==` is evaluated first, so write `(a ^ b) == 0`.
+
+**Small tidy-up (optional):** `result=result^nums[i]` can be written `result ^= nums[i]`, and since the index is only used to read the element, a for-each loop (`for (int num : nums)`) also works. Behaviour is identical.
+
+#### Part 3 — Comparing the two solutions
+
+| | Sort and check pairs (Part 1) | XOR (Part 2) |
+|---|-------------------------------|--------------|
+| How partners are dealt with | Moved side by side, then compared | Cancel wherever they are |
+| Time | O(n log n) | **O(n)** |
+| Extra space | O(log n) | **O(1)** |
+| Changes the input array? | Yes, it gets sorted | No |
+| Can stop early? | Yes, at the first mismatch, but only after sorting | No, it must read everything |
+| Meets the problem's stated limits? | No | **Yes** |
+| LeetCode runtime | 10 ms (beats 26.41%) | **1 ms (beats 99.92%)** |
+
+Roughly how the work grows:
+
+| `n` | Sorting (about n log₂ n) | XOR (n) |
+|-----|--------------------------|---------|
+| 10 | 33 | 10 |
+| 1,000 | 10,000 | 1,000 |
+| 30,000 (the largest allowed) | 446,000 | 30,000 |
+
 **Other approaches:**
 | Approach | Time | Space | Notes |
 |----------|------|-------|-------|
 | For each number, search for its partner | O(n²) | O(1) | Easiest to think of, but slow |
-| **Sort, then check pairs (this solution)** | **O(n log n)** | **O(log n)** | Short and easy to follow, but reorders the array |
+| Sort, then check pairs (Part 1) | O(n log n) | O(log n) | Short and easy to follow, but reorders the array |
 | HashMap of counts, or a HashSet (add, remove on repeat) | O(n) | O(n) | Linear, but uses extra memory |
-| XOR everything | O(n) | O(1) | Optimal; meets the problem's stated limits |
+| **XOR everything (Part 2)** | **O(n)** | **O(1)** | Optimal on both time and space |
 
-**Pattern to remember:** "everything appears twice except one" → XOR cancels the pairs. More generally, sorting brings equal values together, so duplicates can be checked by looking only at neighbours.
+**Pattern to remember:** "everything appears twice except one" → XOR it all and the pairs disappear. The same trick solves [Missing Number](#268-missing-number) (XOR the indexes with the values) and *Find the Difference* (389).
 
 ### 169. Majority Element
 
