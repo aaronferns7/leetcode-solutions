@@ -22,6 +22,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 242 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | Easy | Java | O(n) | O(1) | [Valid Anagram.java](./Valid%20Anagram.java) |
 | 268 | [Missing Number](https://leetcode.com/problems/missing-number/) | Easy | Java | O(n) | O(1) | [Missing Number.java](./Missing%20Number.java) |
 | 283 | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) | Easy | Java | O(n) | O(1) | [Move Zeroes.java](./Move%20Zeroes.java) |
+| 290 | [Word Pattern](https://leetcode.com/problems/word-pattern/) | Easy | Java | O(n + m) | O(m) | [Word Pattern.java](./Word%20Pattern.java) |
 | 383 | [Ransom Note](https://leetcode.com/problems/ransom-note/) | Easy | Java | O(m + n) | O(1) | [Ransom Note.java](./Ransom%20Note.java) |
 | 387 | [First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/) | Easy | Java | O(n²) | O(1) | [First Unique Character in a String.java](./First%20Unique%20Character%20in%20a%20String.java) |
 | 387 | [First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/) (counting) | Easy | Java | O(n) | O(1) | [First Unique Character in a String (Counting).java](./First%20Unique%20Character%20in%20a%20String%20%28Counting%29.java) |
@@ -32,10 +33,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 14 |
+| Easy | 15 |
 | Medium | 3 |
 | Hard | 0 |
-| **Total** | **17** |
+| **Total** | **18** |
 
 ## Solution notes
 
@@ -918,6 +919,134 @@ Every counter is `0` → **`true`**. Counters may go negative along the way; onl
 **Complexity:** one pass over the array, so **O(n) time**, and only a few integer variables, so **O(1) extra space**. No sorting or extra set needed.
 
 **Note:** with LeetCode's constraint (`n ≤ 10^4`), `n * (n + 1) / 2` is about 5×10^7, well within `int`. For much larger `n`, an XOR approach (`ans ^= i ^ nums[i]` for every index, then `^= n`) avoids overflow entirely.
+
+### 290. Word Pattern
+
+**Problem:** Given a string `pattern` and a string `s` of words separated by single spaces, return `true` if `s` follows the pattern. Each letter of `pattern` must stand for exactly one word, and each word must belong to exactly one letter.
+
+| pattern | s | Output | Why |
+|---------|---|--------|-----|
+| `"abba"` | `"dog cat cat dog"` | `true` | `a ↔ dog`, `b ↔ cat` |
+| `"abba"` | `"dog cat cat fish"` | `false` | `a` would need to be both `dog` and `fish` |
+| `"aaaa"` | `"dog cat cat dog"` | `false` | `a` would need to be both `dog` and `cat` |
+| `"abba"` | `"dog dog dog dog"` | `false` | `a` and `b` would both be `dog` |
+
+**Idea (a HashMap plus a HashSet):** This is [Isomorphic Strings](#205-isomorphic-strings) with words in place of the second string's characters. Walk the letters and words together and remember which word each letter stands for. Two structures share the work:
+
+| Structure | Stores | Question it answers |
+|-----------|--------|---------------------|
+| `HashMap<Character, String> charToWord` | letter → its word | "Which word does this letter stand for?" |
+| `HashSet<String> seenWords` | words already taken | "Does this word already belong to another letter?" |
+
+**The three rules:**
+
+| Rule | Broken by | Check in the code |
+|------|-----------|-------------------|
+| There is exactly one word per letter | `"abc"` / `"dog cat"` | `pattern.length() != words.length` |
+| A letter always stands for the **same** word | `"abba"` / `"dog cat cat fish"` | `!charToWord.get(c).equals(w)` |
+| Two different letters never share a word | `"abba"` / `"dog dog dog dog"` | `seenWords.contains(w)` |
+
+**Steps:**
+1. Split `s` on spaces to get the array `words`.
+2. If the number of words differs from the number of letters, return `false`.
+3. Create an empty `charToWord` map and an empty `seenWords` set.
+4. For each index `i`, let `c = pattern.charAt(i)` and `w = words[i]`.
+5. **If `c` is already a key**, its word is fixed. If that word is not `w`, return `false`; otherwise carry on.
+6. **If `c` is new**, look at `w`:
+   - if `w` is in `seenWords`, another letter has claimed it, so return `false`;
+   - otherwise put `c → w` in the map **and** add `w` to the set.
+7. If the loop finishes, no rule was broken, so return `true`.
+
+**Dry run 1:** `pattern = "abba"`, `s = "dog cat cat dog"` → 4 letters, 4 words ✓
+
+| i | c | w | `c` in map? | check | `charToWord` after | `seenWords` after |
+|---|---|---|-------------|-------|--------------------|-------------------|
+| 0 | a | dog | no | `dog` not taken → store | {a: dog} | {dog} |
+| 1 | b | cat | no | `cat` not taken → store | {a: dog, b: cat} | {dog, cat} |
+| 2 | b | cat | yes | `get(b)` is `cat` ✓ | unchanged | unchanged |
+| 3 | a | dog | yes | `get(a)` is `dog` ✓ | unchanged | unchanged |
+
+Answer: **`true`**.
+
+**Dry run 2 (same letter, different word):** `pattern = "abba"`, `s = "dog cat cat fish"`
+
+| i | c | w | `c` in map? | check | Result |
+|---|---|---|-------------|-------|--------|
+| 0 | a | dog | no | `dog` not taken | store `a → dog` |
+| 1 | b | cat | no | `cat` not taken | store `b → cat` |
+| 2 | b | cat | yes | `get(b)` is `cat` ✓ | carry on |
+| 3 | a | fish | yes | `get(a)` is `dog`, not `fish` | return **`false`** |
+
+**Dry run 3 (same word, different letter):** `pattern = "abba"`, `s = "dog dog dog dog"`
+
+| i | c | w | `c` in map? | check | Result |
+|---|---|---|-------------|-------|--------|
+| 0 | a | dog | no | `dog` not taken | store `a → dog` |
+| 1 | b | dog | no | `dog` is **already in `seenWords`** | return **`false`** |
+
+**Why is the HashSet needed?** The map only checks one direction, letter → word. Without the set, dry run 3 would store `b → dog` next to `a → dog` and wrongly return `true`.
+
+**Why check the lengths first?** With fewer words than letters, `words[i]` would throw an `ArrayIndexOutOfBoundsException`. With more words than letters, the loop would stop early and ignore the extra words, so `"ab"` / `"dog cat fish"` would wrongly return `true`.
+
+**Why `.equals()` and not `!=`?** Words are `String` objects, and `!=` compares references, not text. `split` creates a separate object for each word, so two `"dog"`s can be different objects and `!=` would call them different. `.equals()` compares the characters.
+
+**Complexity:** let `n` be the length of `pattern` and `m` the length of `s`.
+- Splitting `s` reads it once → O(m).
+- The loop runs at most `n` times. The map operations are O(1) on average, and hashing or comparing a word costs its length. All the words together have at most `m` characters → O(n + m).
+- **Time: O(n + m).**
+- **Space: O(m)** for the `words` array. The map and the set hold at most 26 entries each, because `pattern` only uses `a`–`z`.
+
+**Other approaches:**
+
+**A. Two HashMaps** — replace the set with a second map from word back to letter, and check both directions at every index.
+
+```java
+class Solution {
+    public boolean wordPattern(String pattern, String s) {
+        String[] words = s.split(" ");
+        if (words.length != pattern.length()) return false;
+        Map<Character, String> toWord = new HashMap<>();
+        Map<String, Character> toChar = new HashMap<>();
+        for (int i = 0; i < words.length; i++) {
+            char c = pattern.charAt(i);
+            String w = words[i];
+            if (toWord.containsKey(c) && !toWord.get(c).equals(w)) return false;   // c already has another word
+            if (toChar.containsKey(w) && toChar.get(w) != c) return false;         // w already has another letter
+            toWord.put(c, w);
+            toChar.put(w, c);
+        }
+        return true;
+    }
+}
+```
+
+**B. Last-seen positions** — a letter and its word must both have been last seen at the same index. `put` returns the previous value, or `null` if the key is new, so one call reads the old position and saves the new one.
+
+```java
+class Solution {
+    public boolean wordPattern(String pattern, String s) {
+        String[] words = s.split(" ");
+        if (words.length != pattern.length()) return false;
+        Map<Character, Integer> lastChar = new HashMap<>();
+        Map<String, Integer> lastWord = new HashMap<>();
+        for (int i = 0; i < words.length; i++) {
+            Integer p = lastChar.put(pattern.charAt(i), i);
+            Integer q = lastWord.put(words[i], i);
+            if (!Objects.equals(p, q)) return false;   // handles null, compares values
+        }
+        return true;
+    }
+}
+```
+
+| Approach | Time | Space | Notes |
+|----------|------|-------|-------|
+| **HashMap + HashSet (this solution)** | **O(n + m)** | **O(m)** | Stores each pair once; the set makes the "already taken?" check O(1) on average |
+| One HashMap + `containsValue` | O(n + m) | O(m) | No set, but scans up to 26 stored words for each new letter |
+| Two HashMaps | O(n + m) | O(m) | The two directions are symmetric |
+| Last-seen positions | O(n + m) | O(m) | Shortest loop, but less obvious |
+
+**Pattern to remember:** a one-to-one mapping needs a check in **both directions**: a map for "what is my partner?" and a set (or a second map) for "is this partner already taken?".
 
 ### 383. Ransom Note
 
