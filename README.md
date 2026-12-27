@@ -33,15 +33,16 @@ Each file starts with a short header: the problem number and name, its difficult
 | 451 | [Sort Characters By Frequency](https://leetcode.com/problems/sort-characters-by-frequency/) | Medium | Java | O(n + k log k) | O(n) | [Sort Characters By Frequency.java](./Sort%20Characters%20By%20Frequency.java) |
 | 485 | [Max Consecutive Ones](https://leetcode.com/problems/max-consecutive-ones/) | Easy | Java | O(n) | O(1) | [Max Consecutive Ones.java](./Max%20Consecutive%20Ones.java) |
 | 1929 | [Concatenation of Array](https://leetcode.com/problems/concatenation-of-array/) | Easy | Java | O(n) | O(n) | [Concatenation of Array.java](./Concatenation%20of%20Array.java) |
+| 3894 | [Traffic Signal Color](https://leetcode.com/problems/traffic-signal-color/) | Easy | Java | O(1) | O(1) | [Traffic Signal Color.java](./Traffic%20Signal%20Color.java) |
 
 ## Progress
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 16 |
+| Easy | 17 |
 | Medium | 6 |
 | Hard | 0 |
-| **Total** | **22** |
+| **Total** | **23** |
 
 ## Solution notes
 
@@ -1834,3 +1835,66 @@ class Solution {
 | Bucket sort by count | O(n) | O(n) | No sort, but makes `n + 1` lists |
 
 **Pattern to remember:** "order things by how often they appear" → count with a `HashMap`, then sort the **keys** by their counts.
+
+### 3894. Traffic Signal Color
+
+**Problem:** Given an integer `timer` (the seconds left on a traffic signal), return the signal's current state:
+
+| Condition | Return |
+|-----------|--------|
+| `timer == 0` | `"Green"` |
+| `timer == 30` | `"Orange"` |
+| `30 < timer <= 90` | `"Red"` |
+| anything else | `"Invalid"` |
+
+**Idea (if / else-if chain):** Each rule becomes one condition. Check them from top to bottom, return as soon as one is true, and let the final `else` handle everything left over.
+
+**Steps:**
+1. If `timer` is 0, return `"Green"`.
+2. Otherwise, if it is 30, return `"Orange"`.
+3. Otherwise, if it is more than 30 **and** at most 90, return `"Red"`.
+4. Otherwise, return `"Invalid"`.
+
+**Dry run 1:** `timer = 60`
+
+| Check | Result |
+|-------|--------|
+| `60 == 0` | false |
+| `60 == 30` | false |
+| `60 > 30 && 60 <= 90` | true → return `"Red"` |
+
+Answer: **`"Red"`**.
+
+**Dry run 2:** `timer = 5`
+
+| Check | Result |
+|-------|--------|
+| `5 == 0` | false |
+| `5 == 30` | false |
+| `5 > 30 && 5 <= 90` | false (`5 > 30` fails, so the second half is not checked) |
+| `else` | return `"Invalid"` |
+
+Answer: **`"Invalid"`**.
+
+**Edge cases (the boundaries):**
+
+| timer | Output | Why |
+|-------|--------|-----|
+| 0 | `"Green"` | Exact match |
+| 1, 29 | `"Invalid"` | Between 0 and 30, no rule covers them |
+| 30 | `"Orange"` | Exact match, not part of the red range |
+| 31 | `"Red"` | First value in the red range |
+| 90 | `"Red"` | `<=` includes 90 |
+| 91 | `"Invalid"` | Just past the range |
+
+**Complexity:**
+- **Time: O(1)**, at most four comparisons whatever the input.
+- **Space: O(1)**, no extra storage.
+
+**Common mistakes:**
+- Writing `30 < timer <= 90` as in the problem statement. Java does not allow chained comparisons, so it needs `timer > 30 && timer <= 90`.
+- Using `timer < 90`, which wrongly makes 90 `"Invalid"`.
+- Using `||` instead of `&&`, which is true for every number.
+- Returning different spelling or case, such as `"green"`.
+
+**Pattern to remember:** fixed rules on one value → an if / else-if chain with a final `else` for "none of the above", then test the values on each side of every boundary.
