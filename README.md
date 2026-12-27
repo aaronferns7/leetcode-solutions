@@ -26,6 +26,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 268 | [Missing Number](https://leetcode.com/problems/missing-number/) | Easy | Java | O(n) | O(1) | [Missing Number.java](./Missing%20Number.java) |
 | 283 | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) | Easy | Java | O(n) | O(1) | [Move Zeroes.java](./Move%20Zeroes.java) |
 | 290 | [Word Pattern](https://leetcode.com/problems/word-pattern/) | Easy | Java | O(n + m) | O(m) | [Word Pattern.java](./Word%20Pattern.java) |
+| 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Medium | Java | O(n + d log d) | O(d) | [Top K Frequent Elements.java](./Top%20K%20Frequent%20Elements.java) |
 | 383 | [Ransom Note](https://leetcode.com/problems/ransom-note/) | Easy | Java | O(m + n) | O(1) | [Ransom Note.java](./Ransom%20Note.java) |
 | 387 | [First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/) | Easy | Java | O(n²) | O(1) | [First Unique Character in a String.java](./First%20Unique%20Character%20in%20a%20String.java) |
 | 387 | [First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/) (counting) | Easy | Java | O(n) | O(1) | [First Unique Character in a String (Counting).java](./First%20Unique%20Character%20in%20a%20String%20%28Counting%29.java) |
@@ -38,9 +39,9 @@ Each file starts with a short header: the problem number and name, its difficult
 | Difficulty | Solved |
 |------------|--------|
 | Easy | 16 |
-| Medium | 5 |
+| Medium | 6 |
 | Hard | 0 |
-| **Total** | **21** |
+| **Total** | **22** |
 
 ## Solution notes
 
@@ -1379,6 +1380,102 @@ class Solution {
 | Last-seen positions | O(n + m) | O(m) | Shortest loop, but less obvious |
 
 **Pattern to remember:** a one-to-one mapping needs a check in **both directions**: a map for "what is my partner?" and a set (or a second map) for "is this partner already taken?".
+
+### 347. Top K Frequent Elements
+
+**Problem:** Given an integer array `nums` and an integer `k`, return the `k` numbers that appear most often. The answer can be in any order, and it is guaranteed to be unique.
+
+| nums | k | Output | Why |
+|------|---|--------|-----|
+| `[1,1,1,2,2,3]` | 2 | `[1,2]` | `1` appears 3 times, `2` twice, `3` once |
+| `[1]` | 1 | `[1]` | Only one number |
+| `[1,2,1,2,1,2,3,1,3,2]` | 2 | `[1,2]` | `1` and `2` appear 4 times each, `3` twice |
+
+**Idea (count, sort the distinct numbers, take k):** Count each number in a `HashMap`, sort the distinct numbers by their count from highest to lowest, and copy the first `k` into the answer.
+
+**Steps:**
+1. Create an empty `HashMap<Integer, Integer>` (number → count).
+2. For each number in `nums`: if it is not in the map, put it in with 1; otherwise add 1 to its count.
+3. Copy the keys into a list: `new ArrayList<>(map.keySet())`.
+4. Sort the list by count, highest first: `map.get(y) - map.get(x)`.
+5. Create `result` with size `k` and fill it with the first `k` numbers in the list.
+6. Return `result`.
+
+**Dry run 1:** `nums = [1,1,1,2,2,3]`, `k = 2`
+
+*Counting:*
+
+| i | number | in map? | map after |
+|---|--------|---------|-----------|
+| 0 | 1 | no → put 1 | 1:1 |
+| 1 | 1 | yes → 1 + 1 | 1:2 |
+| 2 | 1 | yes → 2 + 1 | 1:3 |
+| 3 | 2 | no → put 1 | 1:3, 2:1 |
+| 4 | 2 | yes → 1 + 1 | 1:3, 2:2 |
+| 5 | 3 | no → put 1 | 1:3, 2:2, 3:1 |
+
+*Sorting:* the list is `[1, 2, 3]`, already in order of count (3, 2, 1).
+
+*Taking the first k:*
+
+| i | list.get(i) | result after |
+|---|-------------|--------------|
+| 0 | 1 | `[1, 0]` |
+| 1 | 2 | `[1, 2]` |
+
+Answer: **`[1, 2]`**.
+
+**Dry run 2 (the sort changes the order):** `nums = [4,1,-1,2,-1,2,3]`, `k = 2`
+
+Counts: `4:1, 1:1, -1:2, 2:2, 3:1`. The list starts as `[-1, 1, 2, 3, 4]` (the order the `HashMap` happens to give) and becomes `[-1, 2, 1, 3, 4]`.
+
+Answer: the first 2 → **`[-1, 2]`**.
+
+**Complexity:** let `n` be the length of `nums` and `d` the number of distinct numbers.
+- Counting is O(n), sorting the distinct numbers is O(d log d), and copying the answer is O(k).
+- **Time: O(n + d log d).** If every number is different, `d = n` and this becomes O(n log n).
+- **Space: O(d)** for the map and the list.
+
+**Follow-up:** the problem asks for something better than O(n log n). This solution is accepted, but its worst case is still O(n log n); the bucket sort below is O(n).
+
+**Common mistakes:**
+- Writing `map.get(x) - map.get(y)`, which gives the **least** frequent numbers.
+- Sorting by the numbers themselves instead of by their counts.
+- Returning the counts instead of the numbers.
+
+**Other approaches:**
+
+**Bucket sort** — a count can never be more than `n`, so use the count as an index, then read the buckets from the highest count down until `k` numbers are found.
+
+```java
+class Solution {
+    public int[] topKFrequent(int[] nums, int k) {
+        Map<Integer, Integer> map = new HashMap<>();
+        for (int n : nums) map.put(n, map.getOrDefault(n, 0) + 1);
+
+        List<List<Integer>> buckets = new ArrayList<>();
+        for (int i = 0; i <= nums.length; i++) buckets.add(new ArrayList<>());
+        for (int n : map.keySet()) buckets.get(map.get(n)).add(n);   // index = count
+
+        int[] result = new int[k];
+        int filled = 0;
+        for (int count = nums.length; count > 0 && filled < k; count--) {
+            for (int n : buckets.get(count)) {
+                if (filled < k) result[filled++] = n;
+            }
+        }
+        return result;
+    }
+}
+```
+
+| Approach | Time | Space | Notes |
+|----------|------|-------|-------|
+| **HashMap + sort the distinct numbers (this solution)** | **O(n + d log d)** | **O(d)** | Short and clear |
+| HashMap + min-heap of size `k` | O(n + d log k) | O(d) | Better when `k` is much smaller than `d` |
+| Bucket sort by count | O(n) | O(n) | Meets the follow-up; makes `n + 1` lists |
+
+**Pattern to remember:** "top k by how often they appear" → count with a `HashMap`, then sort the **keys** by count and take the first `k`. Same idea as 451. Sort Characters By Frequency.
 
 ### 383. Ransom Note
 
