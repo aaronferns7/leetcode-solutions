@@ -11,6 +11,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | Easy | Java | O(n) | O(n) | [Two Sum.java](./Two%20Sum.java) |
 | 9 | [Palindrome Number](https://leetcode.com/problems/palindrome-number/) | Easy | C | O(log n) | O(1) | [Palindrome Number.c](./Palindrome%20Number.c) |
 | 14 | [Longest Common Prefix](https://leetcode.com/problems/longest-common-prefix/) | Easy | Java | O(n · m) | O(1) | [Longest Common Prefix.java](./Longest%20Common%20Prefix.java) |
+| 49 | [Group Anagrams](https://leetcode.com/problems/group-anagrams/) | Medium | Java | O(n · k log k) | O(n · k) | [Group Anagrams.java](./Group%20Anagrams.java) |
 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Medium | Java | O(n) | O(1) | [Maximum Subarray.java](./Maximum%20Subarray.java) |
 | 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | Easy | Java | O(n) | O(1) | [Best Time to Buy and Sell Stock.java](./Best%20Time%20to%20Buy%20and%20Sell%20Stock.java) |
 | 136 | [Single Number](https://leetcode.com/problems/single-number/) | Easy | Java | O(n log n) | O(log n) | [Single Number.java](./Single%20Number.java) |
@@ -36,9 +37,9 @@ Each file starts with a short header: the problem number and name, its difficult
 | Difficulty | Solved |
 |------------|--------|
 | Easy | 16 |
-| Medium | 3 |
+| Medium | 4 |
 | Hard | 0 |
-| **Total** | **19** |
+| **Total** | **20** |
 
 ## Solution notes
 
@@ -327,6 +328,89 @@ class Solution {
 | Sort and compare | O(L · n log n) for strings up to length L | O(n) for the sort | Short comparison step, but sorting is extra work and reorders the input |
 
 **Pattern to remember:** "what do **all** of these share from the start?" → fix one as the reference, compare position by position, and stop at the first mismatch. Always check the length **before** calling `charAt`.
+
+### 49. Group Anagrams
+
+**Problem:** Given an array of strings `strs`, put the words that are anagrams of each other into the same group. The groups, and the words inside them, may be returned in any order.
+
+| strs | Output |
+|------|--------|
+| `["eat","tea","tan","ate","nat","bat"]` | `[["eat","tea","ate"],["bat"],["tan","nat"]]` |
+| `[""]` | `[[""]]` |
+| `["a"]` | `[["a"]]` |
+
+**Idea (sorted word as a HashMap key):** Anagrams use the same letters in a different order, so sorting their letters gives the **same string**: `"eat"`, `"tea"` and `"ate"` all become `"aet"`. Use that sorted string as the key and keep a list of the original words as the value:
+
+| Key (sorted letters) | Value (the group) |
+|----------------------|-------------------|
+| `"aet"` | `["eat", "tea", "ate"]` |
+| `"ant"` | `["tan", "nat"]` |
+| `"abt"` | `["bat"]` |
+
+**Steps:**
+1. Create an empty `HashMap<String, List<String>>`.
+2. For each `word`, copy its letters into a `char[]` with `toCharArray()`.
+3. Sort the array and turn it back into a string; this is the `key`.
+4. If the key is not in the map, put it in with a new empty list.
+5. Get the list for the key and add the **original** `word` to it.
+6. After the loop, return all the lists: `new ArrayList<>(map.values())`.
+
+**Dry run 1:** `strs = ["eat","tea","tan","ate","nat","bat"]`
+
+| i | word | key | key in map? | group for that key after |
+|---|------|-----|-------------|--------------------------|
+| 0 | eat | aet | no → new list | [eat] |
+| 1 | tea | aet | yes | [eat, tea] |
+| 2 | tan | ant | no → new list | [tan] |
+| 3 | ate | aet | yes | [eat, tea, ate] |
+| 4 | nat | ant | yes | [tan, nat] |
+| 5 | bat | abt | no → new list | [bat] |
+
+Answer: **`[["eat","tea","ate"],["bat"],["tan","nat"]]`**. The groups are not in order of first appearance because a `HashMap` keeps no order, and the problem allows any order.
+
+**Dry run 2 (empty string):** `strs = [""]`
+
+| i | word | key | key in map? | group for that key after |
+|---|------|-----|-------------|--------------------------|
+| 0 | `""` | `""` | no → new list | [`""`] |
+
+Answer: **`[[""]]`**. An empty string is a valid key, so no special case is needed.
+
+**Why not use the `char[]` itself as the key?** Arrays in Java use `equals()` and `hashCode()` based on the object, not its contents. Two arrays holding `a, e, t` would count as different keys and every word would get its own group. A `String` compares its characters, so `new String(letters)` works.
+
+**Why does `map.get(key).add(word)` need no `put` afterwards?** `get` returns a reference to the list stored in the map, so adding to it changes that same list.
+
+**Complexity:** let `n` be the number of words and `k` the length of the longest one.
+- Sorting one word costs O(k log k); building and hashing its key costs O(k).
+- **Time: O(n · k log k).**
+- **Space: O(n · k)** for the keys stored in the map.
+
+**Other approaches:**
+
+**Letter counts as the key** — count the 26 letters as in [Valid Anagram](#242-valid-anagram) and build the key from the counts, which avoids the sort. `computeIfAbsent` replaces the `containsKey` + `put` pair.
+
+```java
+class Solution {
+    public List<List<String>> groupAnagrams(String[] strs) {
+        Map<String, List<String>> map = new HashMap<>();
+        for (String word : strs) {
+            int[] count = new int[26];
+            for (char c : word.toCharArray()) count[c - 'a']++;
+            String key = Arrays.toString(count);   // "[1, 0, 0, ...]", the commas keep counts apart
+            map.computeIfAbsent(key, x -> new ArrayList<>()).add(word);
+        }
+        return new ArrayList<>(map.values());
+    }
+}
+```
+
+| Approach | Time | Space | Notes |
+|----------|------|-------|-------|
+| Compare every word with every group | O(n² · k) | O(n · k) | No key needed, but slow when there are many groups |
+| **Sorted word as key (this solution)** | **O(n · k log k)** | **O(n · k)** | Short and simple; fast because the words are short |
+| Letter counts as key | O(n · k) | O(n · k) | Better for long words, but each key has 26 numbers to build |
+
+**Pattern to remember:** to group things that are "the same" in some way, find a **key that is identical for all of them** and use a `HashMap` from that key to a list.
 
 ### 53. Maximum Subarray
 
