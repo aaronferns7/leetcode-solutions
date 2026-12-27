@@ -29,6 +29,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 383 | [Ransom Note](https://leetcode.com/problems/ransom-note/) | Easy | Java | O(m + n) | O(1) | [Ransom Note.java](./Ransom%20Note.java) |
 | 387 | [First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/) | Easy | Java | O(n²) | O(1) | [First Unique Character in a String.java](./First%20Unique%20Character%20in%20a%20String.java) |
 | 387 | [First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/) (counting) | Easy | Java | O(n) | O(1) | [First Unique Character in a String (Counting).java](./First%20Unique%20Character%20in%20a%20String%20%28Counting%29.java) |
+| 451 | [Sort Characters By Frequency](https://leetcode.com/problems/sort-characters-by-frequency/) | Medium | Java | O(n + k log k) | O(n) | [Sort Characters By Frequency.java](./Sort%20Characters%20By%20Frequency.java) |
 | 485 | [Max Consecutive Ones](https://leetcode.com/problems/max-consecutive-ones/) | Easy | Java | O(n) | O(1) | [Max Consecutive Ones.java](./Max%20Consecutive%20Ones.java) |
 | 1929 | [Concatenation of Array](https://leetcode.com/problems/concatenation-of-array/) | Easy | Java | O(n) | O(n) | [Concatenation of Array.java](./Concatenation%20of%20Array.java) |
 
@@ -37,9 +38,9 @@ Each file starts with a short header: the problem number and name, its difficult
 | Difficulty | Solved |
 |------------|--------|
 | Easy | 16 |
-| Medium | 4 |
+| Medium | 5 |
 | Hard | 0 |
-| **Total** | **20** |
+| **Total** | **21** |
 
 ## Solution notes
 
@@ -1626,3 +1627,113 @@ After pass 1: `a = 2, b = 2`
 | **26-counter array, two passes (Part 2)** | **O(n)** | **O(1)** | Best fit when the input is only `a`–`z` |
 
 **Pattern to remember:** "first element that appears once" → count everything in one pass, then scan again **in the original order** and return the first with a count of 1.
+
+### 451. Sort Characters By Frequency
+
+**Problem:** Given a string `s`, sort its characters by how often they appear, from most to least frequent, and return the result. Equal characters must stay together. If there is more than one valid answer, any of them is accepted.
+
+| s | Output | Why |
+|---|--------|-----|
+| `"tree"` | `"eert"` | `e` appears twice, `r` and `t` once (`"eetr"` is also valid) |
+| `"cccaaa"` | `"aaaccc"` | Both appear 3 times, so `"cccaaa"` is also valid, but `"cacaca"` is not |
+| `"Aabb"` | `"bbAa"` | `A` and `a` are different characters (`"bbaA"` is also valid) |
+
+**Idea (count, sort the distinct characters, rebuild):** Only the **counts** decide the order, so there is no need to sort the whole string. Count each character in a `HashMap`, sort just the distinct characters by their count, then write each one out `count` times.
+
+**Steps:**
+1. Create an empty `HashMap<Character, Integer>`.
+2. For each character `c` in `s`: if it is not in the map, put it in with 1; otherwise add 1 to its count.
+3. Copy the keys into a list: `new ArrayList<>(map.keySet())`. A `HashMap` cannot be sorted directly, but a list can.
+4. Sort the list by count, highest first.
+5. For each character in the list, append it to a `StringBuilder` `map.get(c)` times.
+6. Return `sb.toString()`.
+
+**How the comparator works:** in `list.sort((x, y) -> map.get(y) - map.get(x))`, a **negative** result puts `x` first and a **positive** result puts `y` first.
+
+| x | y | `map.get(y) - map.get(x)` | Goes first |
+|---|---|---------------------------|------------|
+| `e` (2) | `t` (1) | 1 − 2 = −1 | `e` |
+| `t` (1) | `e` (2) | 2 − 1 = 1 | `e` |
+| `r` (1) | `t` (1) | 1 − 1 = 0 | tie, they keep their current order |
+
+`y - x` sorts from high to low; `x - y` would sort from low to high.
+
+**Dry run 1:** `s = "tree"`
+
+*Counting:*
+
+| i | c | in map? | map after |
+|---|---|---------|-----------|
+| 0 | t | no → put 1 | t:1 |
+| 1 | r | no → put 1 | t:1, r:1 |
+| 2 | e | no → put 1 | t:1, r:1, e:1 |
+| 3 | e | yes → 1 + 1 | t:1, r:1, e:2 |
+
+*Sorting:* the list starts as `[r, t, e]` (the order the `HashMap` happens to give) and becomes `[e, r, t]`.
+
+*Building:*
+
+| c | count | sb after |
+|---|-------|----------|
+| e | 2 | `ee` |
+| r | 1 | `eer` |
+| t | 1 | `eert` |
+
+Answer: **`"eert"`**.
+
+**Dry run 2 (upper and lower case):** `s = "Aabb"`
+
+Counts: `A:1, a:1, b:2`. Sorted list: `[b, A, a]`.
+
+| c | count | sb after |
+|---|-------|----------|
+| b | 2 | `bb` |
+| A | 1 | `bbA` |
+| a | 1 | `bbAa` |
+
+Answer: **`"bbAa"`**.
+
+**Why a `StringBuilder`?** A `String` cannot be changed, so `result += c` copies the whole string each time, which is O(n²) in total. `StringBuilder` adds to the end without copying everything.
+
+**Complexity:** let `n` be the length of `s` and `k` the number of distinct characters.
+- Counting is O(n), sorting the distinct characters is O(k log k), and building the answer is O(n).
+- **Time: O(n + k log k).** Here `s` only has letters and digits, so `k` is at most 62 and this is effectively O(n).
+- **Space: O(n)** for the `StringBuilder`, plus O(k) for the map and the list.
+
+**Common mistakes:**
+- Appending each character only once instead of `map.get(c)` times.
+- Writing `map.get(x) - map.get(y)`, which puts the least frequent first.
+- Using a 26-counter array: the input also has upper-case letters and digits, so `c - 'a'` can go out of bounds.
+
+**Other approaches:**
+
+**Bucket sort** — a count can never be more than `n`, so use the count itself as an index and skip the sort. `getOrDefault` replaces the `containsKey` + `put` branches.
+
+```java
+class Solution {
+    public String frequencySort(String s) {
+        Map<Character, Integer> map = new HashMap<>();
+        for (char c : s.toCharArray()) map.put(c, map.getOrDefault(c, 0) + 1);
+
+        List<List<Character>> buckets = new ArrayList<>();
+        for (int i = 0; i <= s.length(); i++) buckets.add(new ArrayList<>());
+        for (char c : map.keySet()) buckets.get(map.get(c)).add(c);   // index = count
+
+        StringBuilder sb = new StringBuilder();
+        for (int count = s.length(); count > 0; count--) {
+            for (char c : buckets.get(count)) {
+                for (int i = 0; i < count; i++) sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+}
+```
+
+| Approach | Time | Space | Notes |
+|----------|------|-------|-------|
+| **HashMap + sort the distinct characters (this solution)** | **O(n + k log k)** | **O(n)** | Short and clear; the sort is tiny because `k` ≤ 62 |
+| HashMap + max-heap (`PriorityQueue`) | O(n + k log k) | O(n) | Same cost; useful when only the top few are needed |
+| Bucket sort by count | O(n) | O(n) | No sort, but makes `n + 1` lists |
+
+**Pattern to remember:** "order things by how often they appear" → count with a `HashMap`, then sort the **keys** by their counts.
