@@ -26,6 +26,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 268 | [Missing Number](https://leetcode.com/problems/missing-number/) | Easy | Java | O(n) | O(1) | [Missing Number.java](./Missing%20Number.java) |
 | 283 | [Move Zeroes](https://leetcode.com/problems/move-zeroes/) | Easy | Java | O(n) | O(1) | [Move Zeroes.java](./Move%20Zeroes.java) |
 | 290 | [Word Pattern](https://leetcode.com/problems/word-pattern/) | Easy | Java | O(n + m) | O(m) | [Word Pattern.java](./Word%20Pattern.java) |
+| 344 | [Reverse String](https://leetcode.com/problems/reverse-string/) | Easy | Java | O(n) | O(1) | [Reverse String.java](./Reverse%20String.java) |
 | 347 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Medium | Java | O(n + d log d) | O(d) | [Top K Frequent Elements.java](./Top%20K%20Frequent%20Elements.java) |
 | 383 | [Ransom Note](https://leetcode.com/problems/ransom-note/) | Easy | Java | O(m + n) | O(1) | [Ransom Note.java](./Ransom%20Note.java) |
 | 387 | [First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/) | Easy | Java | O(n²) | O(1) | [First Unique Character in a String.java](./First%20Unique%20Character%20in%20a%20String.java) |
@@ -39,10 +40,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 17 |
+| Easy | 18 |
 | Medium | 6 |
 | Hard | 0 |
-| **Total** | **23** |
+| **Total** | **24** |
 
 ## Solution notes
 
@@ -1381,6 +1382,50 @@ class Solution {
 | Last-seen positions | O(n + m) | O(m) | Shortest loop, but less obvious |
 
 **Pattern to remember:** a one-to-one mapping needs a check in **both directions**: a map for "what is my partner?" and a set (or a second map) for "is this partner already taken?".
+
+### 344. Reverse String
+
+**Problem:** Given a character array `s`, reverse it **in place**, using only O(1) extra memory. The method returns nothing; the array itself must change.
+
+**Idea (two pointers):** In a reversed array, the first character trades places with the last, the second with the second-last, and so on. Put `left` at the start and `right` at the end, swap, then move both inward until they meet.
+
+**Steps:**
+1. Set `left = 0` and `right = s.length - 1`.
+2. While `left < right`, swap `s[left]` and `s[right]` using `temp`.
+3. Do `left++` and `right--`, then check again.
+
+**Dry run 1 (odd length):** `s = ["h","e","l","l","o"]`
+
+| left | right | left < right | Swap | Array after |
+|------|-------|--------------|------|-------------|
+| 0 | 4 | true | `h` ↔ `o` | `o e l l h` |
+| 1 | 3 | true | `e` ↔ `l` | `o l l e h` |
+| 2 | 2 | false | stop | `o l l e h` |
+
+Answer: **`["o","l","l","e","h"]`**. The middle character is already in its place.
+
+**Dry run 2 (even length):** `s = ["H","a","n","n","a","h"]`
+
+| left | right | left < right | Swap | Array after |
+|------|-------|--------------|------|-------------|
+| 0 | 5 | true | `H` ↔ `h` | `h a n n a H` |
+| 1 | 4 | true | `a` ↔ `a` | `h a n n a H` |
+| 2 | 3 | true | `n` ↔ `n` | `h a n n a H` |
+| 3 | 2 | false | stop | `h a n n a H` |
+
+Answer: **`["h","a","n","n","a","H"]`**. With an even length the pointers cross instead of meeting.
+
+**Complexity:**
+- **Time: O(n)**, about `n / 2` swaps.
+- **Space: O(1)**, only two pointers and `temp`.
+
+**Common mistakes:**
+- Starting `right` at `s.length` instead of `s.length - 1`, which goes out of bounds.
+- Swapping without `temp`, which overwrites one character and loses it.
+- Looping over the whole array, which swaps every pair twice and restores the original.
+- Building a new reversed array, which breaks the O(1) memory rule.
+
+**Pattern to remember:** reverse something in place → two pointers from both ends, swap and move inward. The same helper is used three times in 189. Rotate Array (In-Place).
 
 ### 347. Top K Frequent Elements
 
