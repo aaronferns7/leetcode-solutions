@@ -14,6 +14,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 49 | [Group Anagrams](https://leetcode.com/problems/group-anagrams/) | Medium | Java | O(n · k log k) | O(n · k) | [Group Anagrams.java](./Group%20Anagrams.java) |
 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Medium | Java | O(n) | O(1) | [Maximum Subarray.java](./Maximum%20Subarray.java) |
 | 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | Easy | Java | O(n) | O(1) | [Best Time to Buy and Sell Stock.java](./Best%20Time%20to%20Buy%20and%20Sell%20Stock.java) |
+| 125 | [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) | Easy | Java | O(n) | O(n) | [Valid Palindrome.java](./Valid%20Palindrome.java) |
 | 136 | [Single Number](https://leetcode.com/problems/single-number/) | Easy | Java | O(n log n) | O(log n) | [Single Number.java](./Single%20Number.java) |
 | 136 | [Single Number](https://leetcode.com/problems/single-number/) (XOR) | Easy | Java | O(n) | O(1) | [Single Number (XOR).java](./Single%20Number%20%28XOR%29.java) |
 | 169 | [Majority Element](https://leetcode.com/problems/majority-element/) | Easy | Java | O(n) | O(1) | [Majority Element.java](./Majority%20Element.java) |
@@ -40,10 +41,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 18 |
+| Easy | 19 |
 | Medium | 6 |
 | Hard | 0 |
-| **Total** | **24** |
+| **Total** | **25** |
 
 ## Solution notes
 
@@ -524,6 +525,51 @@ Answer: buy at 1 (day 1), sell at 6 (day 4) → **5**. For `[7, 6, 4, 3, 1]`, `b
 **Why not brute force?** Trying every buy/sell pair with two loops is **O(n²)**, too slow for `n` up to 10^5.
 
 **Pattern to remember:** "best result using something from the past" → keep a running min (or max) of the past while you scan. This is a simple form of Kadane's algorithm, and it leads into *Best Time to Buy and Sell Stock II, III and IV*.
+
+### 125. Valid Palindrome
+
+**Problem:** Given a string `s`, return `true` if it reads the same forwards and backwards after converting uppercase letters to lowercase and removing everything that is not a letter or digit.
+
+**Idea (clean, then two pointers):** Case, spaces and punctuation do not count, so get rid of them first. In a palindrome the first character equals the last, the second equals the second-last, and so on, so compare from both ends and move inward.
+
+**Steps:**
+1. `s.toLowerCase()` makes `A` and `a` the same.
+2. `s.replaceAll("[^a-z0-9]","")` deletes every other character. Inside the brackets, `^` means "not", so the pattern matches anything that is **not** `a-z` or `0-9`.
+3. Set `left = 0` and `right = s.length() - 1`.
+4. While `left < right`, return `false` if the two characters differ. Otherwise do `left++` and `right--`.
+5. If the loop finishes, every pair matched, so return `true`.
+
+**Dry run 1:** `s = "race a car"` → cleaned: `"raceacar"`
+
+| left | right | Characters | Match? |
+|------|-------|------------|--------|
+| 0 | 7 | `r`, `r` | yes |
+| 1 | 6 | `a`, `a` | yes |
+| 2 | 5 | `c`, `c` | yes |
+| 3 | 4 | `e`, `a` | no → return `false` |
+
+Answer: **`false`**.
+
+**Dry run 2:** `s = "A man, a plan, a canal: Panama"` → cleaned: `"amanaplanacanalpanama"` (21 characters)
+
+The pairs from the outside in are `a a`, `m m`, `a a`, `n n`, `a a`, `p p`, `l l`, `a a`, `n n`, `a a`. All 10 match, and the pointers meet at index 10 (`c`).
+
+Answer: **`true`**.
+
+**Edge case:** `s = " "` → cleaned: `""`. Here `left = 0` and `right = -1`, so the loop never runs and the answer is **`true`**. An empty string counts as a palindrome.
+
+**Complexity:**
+- **Time: O(n)**, one pass each to lowercase, clean and compare.
+- **Space: O(n)**, for the cleaned copy of the string.
+
+**Common mistakes:**
+- Calling `s.replaceAll(...)` without assigning the result. Strings are immutable in Java, so `s` itself would not change.
+- Removing non-letters before converting to lowercase with `[^a-z0-9]`, which deletes all the uppercase letters.
+- Forgetting `0-9`, which wrongly makes `"0P"` a palindrome.
+
+**Possible improvement:** skip the cleaning step and move `left` and `right` past unwanted characters using `Character.isLetterOrDigit()`, comparing in lowercase. That brings the space down to O(1).
+
+**Pattern to remember:** palindrome check → two pointers from both ends, compare and move inward. It is the same movement as 344. Reverse String, with a comparison instead of a swap.
 
 ### 136. Single Number
 
