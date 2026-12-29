@@ -15,6 +15,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Medium | Java | O(n) | O(1) | [Maximum Subarray.java](./Maximum%20Subarray.java) |
 | 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | Easy | Java | O(n) | O(1) | [Best Time to Buy and Sell Stock.java](./Best%20Time%20to%20Buy%20and%20Sell%20Stock.java) |
 | 125 | [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) | Easy | Java | O(n) | O(n) | [Valid Palindrome.java](./Valid%20Palindrome.java) |
+| 125 | [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) (in-place) | Easy | Java | O(n) | O(1) | [Valid Palindrome (In-Place).java](./Valid%20Palindrome%20%28In-Place%29.java) |
 | 136 | [Single Number](https://leetcode.com/problems/single-number/) | Easy | Java | O(n log n) | O(log n) | [Single Number.java](./Single%20Number.java) |
 | 136 | [Single Number](https://leetcode.com/problems/single-number/) (XOR) | Easy | Java | O(n) | O(1) | [Single Number (XOR).java](./Single%20Number%20%28XOR%29.java) |
 | 169 | [Majority Element](https://leetcode.com/problems/majority-element/) | Easy | Java | O(n) | O(1) | [Majority Element.java](./Majority%20Element.java) |
@@ -530,7 +531,16 @@ Answer: buy at 1 (day 1), sell at 6 (day 4) → **5**. For `[7, 6, 4, 3, 1]`, `b
 
 **Problem:** Given a string `s`, return `true` if it reads the same forwards and backwards after converting uppercase letters to lowercase and removing everything that is not a letter or digit.
 
-**Idea (clean, then two pointers):** Case, spaces and punctuation do not count, so get rid of them first. In a palindrome the first character equals the last, the second equals the second-last, and so on, so compare from both ends and move inward.
+This repo has two solutions:
+
+| File | Approach | Time | Extra space |
+|------|----------|------|-------------|
+| [Valid Palindrome.java](./Valid%20Palindrome.java) | Clean the string, then compare | O(n) | O(n) |
+| [Valid Palindrome (In-Place).java](./Valid%20Palindrome%20%28In-Place%29.java) | Skip unwanted characters while comparing | O(n) | **O(1)** |
+
+#### Part 1 — Clean, then two pointers
+
+**Idea:** Case, spaces and punctuation do not count, so get rid of them first. In a palindrome the first character equals the last, the second equals the second-last, and so on, so compare from both ends and move inward.
 
 **Steps:**
 1. `s.toLowerCase()` makes `A` and `a` the same.
@@ -567,7 +577,53 @@ Answer: **`true`**.
 - Removing non-letters before converting to lowercase with `[^a-z0-9]`, which deletes all the uppercase letters.
 - Forgetting `0-9`, which wrongly makes `"0P"` a palindrome.
 
-**Possible improvement:** skip the cleaning step and move `left` and `right` past unwanted characters using `Character.isLetterOrDigit()`, comparing in lowercase. That brings the space down to O(1).
+#### Part 2 — Skip as you go (O(1) space)
+
+**Idea:** the cleaned copy is not needed. Keep the pointers on the original string, step over anything that is not a letter or digit, and convert to lowercase only at the moment of comparing.
+
+**Steps:** while `left < right`, read `a = s.charAt(left)` and `b = s.charAt(right)`, then do exactly one of these:
+
+| Case | Action |
+|------|--------|
+| `a` is not a letter or digit | `left++` only |
+| `b` is not a letter or digit | `right--` only |
+| both are valid, but differ in lowercase | return `false` |
+| both are valid and match | `left++` and `right--` |
+
+If the loop finishes, return `true`.
+
+**Dry run 1:** `s = "race a car"` (10 characters, spaces at indexes 4 and 6)
+
+| left | right | `a`, `b` | Action |
+|------|-------|----------|--------|
+| 0 | 9 | `r`, `r` | match, move both |
+| 1 | 8 | `a`, `a` | match, move both |
+| 2 | 7 | `c`, `c` | match, move both |
+| 3 | 6 | `e`, space | skip `b`, `right--` |
+| 3 | 5 | `e`, `a` | differ → return `false` |
+
+Answer: **`false`**.
+
+**Dry run 2:** `s = "A b,a"`
+
+| left | right | `a`, `b` | Action |
+|------|-------|----------|--------|
+| 0 | 4 | `A`, `a` | match in lowercase, move both |
+| 1 | 3 | space, `,` | skip `a`, `left++` |
+| 2 | 3 | `b`, `,` | skip `b`, `right--` |
+| 2 | 2 | — | pointers meet, loop ends |
+
+Answer: **`true`**.
+
+**Edge case:** `s = ",."` has no letters or digits. `left` moves to 1, the loop ends, and the answer is **`true`**.
+
+**Complexity:**
+- **Time: O(n)**, because every step moves at least one pointer inward.
+- **Space: O(1)**, only two indexes and two characters.
+
+**Common mistakes:**
+- Moving both pointers when only one is on an unwanted character, which skips a character that was never compared.
+- Comparing `a != b` without `Character.toLowerCase()`, so `A` and `a` count as different.
 
 **Pattern to remember:** palindrome check → two pointers from both ends, compare and move inward. It is the same movement as 344. Reverse String, with a comparison instead of a swap.
 
