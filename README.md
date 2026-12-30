@@ -13,6 +13,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 14 | [Longest Common Prefix](https://leetcode.com/problems/longest-common-prefix/) | Easy | Java | O(n · m) | O(1) | [Longest Common Prefix.java](./Longest%20Common%20Prefix.java) |
 | 49 | [Group Anagrams](https://leetcode.com/problems/group-anagrams/) | Medium | Java | O(n · k log k) | O(n · k) | [Group Anagrams.java](./Group%20Anagrams.java) |
 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Medium | Java | O(n) | O(1) | [Maximum Subarray.java](./Maximum%20Subarray.java) |
+| 88 | [Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) | Easy | Java | O(m + n) | O(1) | [Merge Sorted Array.java](./Merge%20Sorted%20Array.java) |
 | 121 | [Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/) | Easy | Java | O(n) | O(1) | [Best Time to Buy and Sell Stock.java](./Best%20Time%20to%20Buy%20and%20Sell%20Stock.java) |
 | 125 | [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) | Easy | Java | O(n) | O(n) | [Valid Palindrome.java](./Valid%20Palindrome.java) |
 | 125 | [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/) (in-place) | Easy | Java | O(n) | O(1) | [Valid Palindrome (In-Place).java](./Valid%20Palindrome%20%28In-Place%29.java) |
@@ -42,10 +43,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 19 |
+| Easy | 20 |
 | Medium | 6 |
 | Hard | 0 |
-| **Total** | **25** |
+| **Total** | **26** |
 
 ## Solution notes
 
@@ -492,6 +493,67 @@ Answer: **23**. The `-1` is kept because the sum before it (9) is big enough to 
 | **Kadane's algorithm (this solution)** | **O(n)** | **O(1)** | Optimal — every element must be read at least once |
 
 **Pattern to remember:** "best contiguous subarray" → keep the best answer **ending here** and decide extend-or-restart at each step. *Best Time to Buy and Sell Stock* (121) is the same idea on price differences; it also leads to *Maximum Product Subarray* (152) and *Maximum Sum Circular Subarray* (918).
+
+### 88. Merge Sorted Array
+
+**Problem:** `nums1` and `nums2` are sorted in non-decreasing order. `nums1` has length `m + n`: its first `m` elements are real and the last `n` are `0` placeholders. Merge `nums2` into `nums1` **in place** so that `nums1` is sorted. The method returns nothing.
+
+**Idea (three pointers from the back):** The free space is at the **end** of `nums1`, so fill it from the end with the largest elements first. Writing from the front would overwrite elements of `nums1` that are still needed.
+
+| Pointer | Starts at | Points to |
+|---------|-----------|-----------|
+| `i` | `m - 1` | last unused real element of `nums1` |
+| `j` | `n - 1` | last unused element of `nums2` |
+| `k` | `nums1.length - 1` | next position to fill |
+
+**Steps:**
+1. Loop while `j >= 0`, meaning `nums2` still has elements to place.
+2. If `i >= 0` and `nums1[i] > nums2[j]`, copy `nums1[i]` to `nums1[k]` and do `i--`.
+3. Otherwise, copy `nums2[j]` to `nums1[k]` and do `j--`.
+4. Do `k--` after either copy.
+
+**Dry run 1:** `nums1 = [1,2,3,0,0,0]`, `m = 3`, `nums2 = [2,5,6]`, `n = 3`
+
+| i | j | k | Compare | Write | nums1 after |
+|---|---|---|---------|-------|-------------|
+| 2 | 2 | 5 | 3 > 6? no | 6 | `1 2 3 0 0 6` |
+| 2 | 1 | 4 | 3 > 5? no | 5 | `1 2 3 0 5 6` |
+| 2 | 0 | 3 | 3 > 2? yes | 3 | `1 2 3 3 5 6` |
+| 1 | 0 | 2 | 2 > 2? no | 2 | `1 2 2 3 5 6` |
+| 1 | -1 | 1 | `j < 0`, stop | | `1 2 2 3 5 6` |
+
+Answer: **`[1,2,2,3,5,6]`**. The remaining `1, 2` were already in the right place.
+
+**Dry run 2 (`nums1` runs out first):** `nums1 = [4,5,0,0]`, `m = 2`, `nums2 = [1,2]`, `n = 2`
+
+| i | j | k | Compare | Write | nums1 after |
+|---|---|---|---------|-------|-------------|
+| 1 | 1 | 3 | 5 > 2? yes | 5 | `4 5 0 5` |
+| 0 | 1 | 2 | 4 > 2? yes | 4 | `4 5 4 5` |
+| -1 | 1 | 1 | `i < 0` | 2 | `4 2 4 5` |
+| -1 | 0 | 0 | `i < 0` | 1 | `1 2 4 5` |
+
+Answer: **`[1,2,4,5]`**.
+
+**Why is it safe to overwrite `nums1`?** There are always `j + 1` positions between `i` and `k`, counting `k` itself. While `j >= 0`, `k` is ahead of `i`, so an unused element is never overwritten.
+
+**Edge cases:**
+
+| Case | What happens |
+|------|--------------|
+| `n = 0` | the loop never runs, so `nums1` stays as it is |
+| `m = 0` | `i` starts at `-1`, so every element is copied from `nums2` |
+
+**Complexity:**
+- **Time: O(m + n)**, each step fills one position.
+- **Space: O(1)**, only three pointers.
+
+**Common mistakes:**
+- Looping only while both `i >= 0` and `j >= 0`, which leaves out the rest of `nums2` when `nums1` runs out first.
+- Checking `nums1[i]` before `i >= 0`, which goes out of bounds at `i = -1`.
+- Starting `i` at `nums1.length - 1`, which compares the placeholder zeros.
+
+**Pattern to remember:** merging into an array with free space at the end → fill it **from the back**, largest first.
 
 ### 121. Best Time to Buy and Sell Stock
 
