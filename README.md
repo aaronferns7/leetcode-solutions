@@ -12,6 +12,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 9 | [Palindrome Number](https://leetcode.com/problems/palindrome-number/) | Easy | C | O(log n) | O(1) | [Palindrome Number.c](./Palindrome%20Number.c) |
 | 14 | [Longest Common Prefix](https://leetcode.com/problems/longest-common-prefix/) | Easy | Java | O(n · m) | O(1) | [Longest Common Prefix.java](./Longest%20Common%20Prefix.java) |
 | 26 | [Remove Duplicates from Sorted Array](https://leetcode.com/problems/remove-duplicates-from-sorted-array/) | Easy | Java | O(n) | O(1) | [Remove Duplicates from Sorted Array.java](./Remove%20Duplicates%20from%20Sorted%20Array.java) |
+| 27 | [Remove Element](https://leetcode.com/problems/remove-element/) | Easy | Java | O(n) | O(1) | [Remove Element.java](./Remove%20Element.java) |
 | 49 | [Group Anagrams](https://leetcode.com/problems/group-anagrams/) | Medium | Java | O(n · k log k) | O(n · k) | [Group Anagrams.java](./Group%20Anagrams.java) |
 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Medium | Java | O(n) | O(1) | [Maximum Subarray.java](./Maximum%20Subarray.java) |
 | 88 | [Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) | Easy | Java | O(m + n) | O(1) | [Merge Sorted Array.java](./Merge%20Sorted%20Array.java) |
@@ -44,10 +45,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 21 |
+| Easy | 22 |
 | Medium | 6 |
 | Hard | 0 |
-| **Total** | **27** |
+| **Total** | **28** |
 
 ## Solution notes
 
@@ -403,6 +404,69 @@ Answer: **`5`**, and the first 5 elements are `[0,1,2,3,4]`. The leftover `2 2 3
 - Using this on an unsorted array, where equal values may not be next to each other.
 
 **Pattern to remember:** filter an array in place → a fast pointer reads, a slow pointer writes only what you keep. 283. Move Zeroes uses the same movement, with a swap instead of a copy.
+
+### 27. Remove Element
+
+**Problem:** Given an array `nums` and a value `val`, remove every occurrence of `val` **in place**. Return `k`, the number of elements not equal to `val`. The first `k` positions of `nums` must hold those elements, in any order; whatever comes after does not matter.
+
+**Idea (slow and fast pointers):** Instead of deleting elements, copy the ones to keep to the front. One pointer reads every element, the other marks where the next kept element goes.
+
+| Pointer | Starts at | Points to |
+|---------|-----------|-----------|
+| `index` (slow) | `0` | next position to write |
+| `i` (fast) | `0` | element being checked |
+
+**Steps:**
+1. Move `i` from `0` to the end.
+2. If `nums[i] != val`, keep it: copy it to `nums[index]` and do `index++`.
+3. Otherwise skip it.
+4. Return `index`, which is also the number of elements kept.
+
+**Dry run 1:** `nums = [3,2,2,3]`, `val = 3`
+
+| i | index | Compare | Action | nums after | index after |
+|---|-------|---------|--------|------------|-------------|
+| 0 | 0 | 3 != 3? no | skip | `3 2 2 3` | 0 |
+| 1 | 0 | 2 != 3? yes | `nums[0] = 2` | `2 2 2 3` | 1 |
+| 2 | 1 | 2 != 3? yes | `nums[1] = 2` | `2 2 2 3` | 2 |
+| 3 | 2 | 3 != 3? no | skip | `2 2 2 3` | 2 |
+
+Answer: **`2`**, and the first 2 elements are `[2,2]`.
+
+**Dry run 2:** `nums = [0,1,2,2,3,0,4,2]`, `val = 2`
+
+| i | index | Compare | Action | nums after | index after |
+|---|-------|---------|--------|------------|-------------|
+| 0 | 0 | 0 != 2? yes | `nums[0] = 0` | `0 1 2 2 3 0 4 2` | 1 |
+| 1 | 1 | 1 != 2? yes | `nums[1] = 1` | `0 1 2 2 3 0 4 2` | 2 |
+| 2 | 2 | 2 != 2? no | skip | `0 1 2 2 3 0 4 2` | 2 |
+| 3 | 2 | 2 != 2? no | skip | `0 1 2 2 3 0 4 2` | 2 |
+| 4 | 2 | 3 != 2? yes | `nums[2] = 3` | `0 1 3 2 3 0 4 2` | 3 |
+| 5 | 3 | 0 != 2? yes | `nums[3] = 0` | `0 1 3 0 3 0 4 2` | 4 |
+| 6 | 4 | 4 != 2? yes | `nums[4] = 4` | `0 1 3 0 4 0 4 2` | 5 |
+| 7 | 5 | 2 != 2? no | skip | `0 1 3 0 4 0 4 2` | 5 |
+
+Answer: **`5`**, and the first 5 elements are `[0,1,3,0,4]`. The leftover `0 4 2` is ignored.
+
+**Why is it safe to overwrite `nums`?** `index` never gets ahead of `i`, so a write only lands on an element that has already been read.
+
+**Edge cases:**
+
+| Case | What happens |
+|------|--------------|
+| empty array | the loop never runs, returns `0` |
+| every element equals `val` | nothing is ever copied, returns `0` |
+| `val` not in the array | every element is copied onto itself, returns `nums.length` |
+
+**Complexity:**
+- **Time: O(n)**, one pass over the array.
+- **Space: O(1)**, only two pointers.
+
+**Common mistakes:**
+- Returning `index + 1` or `index - 1`. `index` is the next free position, so it already equals the count.
+- Moving `index` on every step. It moves only when an element is kept.
+
+**Pattern to remember:** same read/write pointers as 26. Remove Duplicates from Sorted Array. There an element is compared with the last one kept, so the array must be sorted; here it is compared with a fixed `val`, so the order does not matter.
 
 ### 49. Group Anagrams
 
