@@ -11,6 +11,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 1 | [Two Sum](https://leetcode.com/problems/two-sum/) | Easy | Java | O(n) | O(n) | [Two Sum.java](./Two%20Sum.java) |
 | 9 | [Palindrome Number](https://leetcode.com/problems/palindrome-number/) | Easy | C | O(log n) | O(1) | [Palindrome Number.c](./Palindrome%20Number.c) |
 | 14 | [Longest Common Prefix](https://leetcode.com/problems/longest-common-prefix/) | Easy | Java | O(n · m) | O(1) | [Longest Common Prefix.java](./Longest%20Common%20Prefix.java) |
+| 26 | [Remove Duplicates from Sorted Array](https://leetcode.com/problems/remove-duplicates-from-sorted-array/) | Easy | Java | O(n) | O(1) | [Remove Duplicates from Sorted Array.java](./Remove%20Duplicates%20from%20Sorted%20Array.java) |
 | 49 | [Group Anagrams](https://leetcode.com/problems/group-anagrams/) | Medium | Java | O(n · k log k) | O(n · k) | [Group Anagrams.java](./Group%20Anagrams.java) |
 | 53 | [Maximum Subarray](https://leetcode.com/problems/maximum-subarray/) | Medium | Java | O(n) | O(1) | [Maximum Subarray.java](./Maximum%20Subarray.java) |
 | 88 | [Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/) | Easy | Java | O(m + n) | O(1) | [Merge Sorted Array.java](./Merge%20Sorted%20Array.java) |
@@ -43,10 +44,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 20 |
+| Easy | 21 |
 | Medium | 6 |
 | Hard | 0 |
-| **Total** | **26** |
+| **Total** | **27** |
 
 ## Solution notes
 
