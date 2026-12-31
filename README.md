@@ -337,6 +337,73 @@ class Solution {
 
 **Pattern to remember:** "what do **all** of these share from the start?" → fix one as the reference, compare position by position, and stop at the first mismatch. Always check the length **before** calling `charAt`.
 
+### 26. Remove Duplicates from Sorted Array
+
+**Problem:** `nums` is sorted in non-decreasing order. Remove the duplicates **in place** so that each value appears once, keeping the order. Return `k`, the number of unique values. The first `k` positions of `nums` must hold them; whatever comes after does not matter.
+
+**Idea (slow and fast pointers):** Because the array is sorted, equal values sit next to each other. So a value is new exactly when it differs from the **last unique value kept**. One pointer reads every element, the other marks where the next unique value goes.
+
+| Pointer | Starts at | Points to |
+|---------|-----------|-----------|
+| `i` (slow) | `1` | next position to write; `nums[i-1]` is the last unique value kept |
+| `j` (fast) | `1` | element being checked |
+
+Both start at 1 because the first element is always unique.
+
+**Steps:**
+1. If the array is empty, return `0`.
+2. Move `j` from `1` to the end.
+3. If `nums[j] != nums[i-1]`, it is a new value: copy it to `nums[i]` and do `i++`.
+4. Otherwise it is a duplicate, so skip it.
+5. Return `i`, which is also the number of unique values.
+
+**Dry run 1:** `nums = [1,1,2]`
+
+| j | i | Compare | Action | nums after | i after |
+|---|---|---------|--------|------------|---------|
+| 1 | 1 | 1 != 1? no | skip | `1 1 2` | 1 |
+| 2 | 1 | 2 != 1? yes | `nums[1] = 2` | `1 2 2` | 2 |
+
+Answer: **`2`**, and the first 2 elements are `[1,2]`.
+
+**Dry run 2:** `nums = [0,0,1,1,1,2,2,3,3,4]`
+
+| j | i | Compare | Action | nums after | i after |
+|---|---|---------|--------|------------|---------|
+| 1 | 1 | 0 != 0? no | skip | `0 0 1 1 1 2 2 3 3 4` | 1 |
+| 2 | 1 | 1 != 0? yes | `nums[1] = 1` | `0 1 1 1 1 2 2 3 3 4` | 2 |
+| 3 | 2 | 1 != 1? no | skip | `0 1 1 1 1 2 2 3 3 4` | 2 |
+| 4 | 2 | 1 != 1? no | skip | `0 1 1 1 1 2 2 3 3 4` | 2 |
+| 5 | 2 | 2 != 1? yes | `nums[2] = 2` | `0 1 2 1 1 2 2 3 3 4` | 3 |
+| 6 | 3 | 2 != 2? no | skip | `0 1 2 1 1 2 2 3 3 4` | 3 |
+| 7 | 3 | 3 != 2? yes | `nums[3] = 3` | `0 1 2 3 1 2 2 3 3 4` | 4 |
+| 8 | 4 | 3 != 3? no | skip | `0 1 2 3 1 2 2 3 3 4` | 4 |
+| 9 | 4 | 4 != 3? yes | `nums[4] = 4` | `0 1 2 3 4 2 2 3 3 4` | 5 |
+
+Answer: **`5`**, and the first 5 elements are `[0,1,2,3,4]`. The leftover `2 2 3 3 4` is ignored.
+
+**Why is it safe to overwrite `nums`?** `i` never gets ahead of `j`, so a write only lands on an element that has already been read.
+
+**Edge cases:**
+
+| Case | What happens |
+|------|--------------|
+| empty array | returns `0` straight away; without the check it would return `1` |
+| one element | the loop never runs, returns `1` |
+| all elements equal | nothing is ever copied, returns `1` |
+| no duplicates | every element is copied onto itself, returns `nums.length` |
+
+**Complexity:**
+- **Time: O(n)**, one pass over the array.
+- **Space: O(1)**, only two pointers.
+
+**Common mistakes:**
+- Returning `i - 1` or `i + 1`. Here `i` is the next free position, so it already equals the count.
+- Comparing `nums[j]` with `nums[i]` instead of `nums[i-1]`. `nums[i]` is the slot to be written, not the last unique value.
+- Using this on an unsorted array, where equal values may not be next to each other.
+
+**Pattern to remember:** filter an array in place → a fast pointer reads, a slow pointer writes only what you keep. 283. Move Zeroes uses the same movement, with a swap instead of a copy.
+
 ### 49. Group Anagrams
 
 **Problem:** Given an array of strings `strs`, put the words that are anagrams of each other into the same group. The groups, and the words inside them, may be returned in any order.
