@@ -36,6 +36,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 383 | [Ransom Note](https://leetcode.com/problems/ransom-note/) | Easy | Java | O(m + n) | O(1) | [Ransom Note.java](./Ransom%20Note.java) |
 | 387 | [First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/) | Easy | Java | O(n²) | O(1) | [First Unique Character in a String.java](./First%20Unique%20Character%20in%20a%20String.java) |
 | 387 | [First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/) (counting) | Easy | Java | O(n) | O(1) | [First Unique Character in a String (Counting).java](./First%20Unique%20Character%20in%20a%20String%20%28Counting%29.java) |
+| 392 | [Is Subsequence](https://leetcode.com/problems/is-subsequence/) | Easy | Java | O(n) | O(1) | [Is Subsequence.java](./Is%20Subsequence.java) |
 | 451 | [Sort Characters By Frequency](https://leetcode.com/problems/sort-characters-by-frequency/) | Medium | Java | O(n + k log k) | O(n) | [Sort Characters By Frequency.java](./Sort%20Characters%20By%20Frequency.java) |
 | 485 | [Max Consecutive Ones](https://leetcode.com/problems/max-consecutive-ones/) | Easy | Java | O(n) | O(1) | [Max Consecutive Ones.java](./Max%20Consecutive%20Ones.java) |
 | 1929 | [Concatenation of Array](https://leetcode.com/problems/concatenation-of-array/) | Easy | Java | O(n) | O(n) | [Concatenation of Array.java](./Concatenation%20of%20Array.java) |
@@ -45,10 +46,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 22 |
+| Easy | 23 |
 | Medium | 6 |
 | Hard | 0 |
-| **Total** | **28** |
+| **Total** | **29** |
 
 ## Solution notes
 
@@ -2066,6 +2067,70 @@ After pass 1: `a = 2, b = 2`
 | **26-counter array, two passes (Part 2)** | **O(n)** | **O(1)** | Best fit when the input is only `a`–`z` |
 
 **Pattern to remember:** "first element that appears once" → count everything in one pass, then scan again **in the original order** and return the first with a count of 1.
+
+### 392. Is Subsequence
+
+**Problem:** Given two strings `s` and `t`, return `true` if `s` is a subsequence of `t`. That means `s` can be formed by deleting some (or no) characters of `t` without changing the order of the rest.
+
+**Idea (two pointers):** Walk through `t` once, always looking for the next character of `s` that has not been found yet.
+
+| Pointer | Starts at | Points to |
+|---------|-----------|-----------|
+| `i` | `0` | the character of `s` we are looking for |
+| `j` | `0` | the character of `t` being checked |
+
+**Steps:**
+1. Loop while both pointers are inside their strings.
+2. If `s.charAt(i) == t.charAt(j)`, that character is found: do `i++`.
+3. Do `j++` every time, match or not.
+4. Return `i == s.length()`, which is true only if every character of `s` was found.
+
+**Dry run 1:** `s = "abc"`, `t = "ahbgdc"`
+
+| j | i | Looking for | `t[j]` | Match? | i after |
+|---|---|-------------|--------|--------|---------|
+| 0 | 0 | a | a | yes | 1 |
+| 1 | 1 | b | h | no | 1 |
+| 2 | 1 | b | b | yes | 2 |
+| 3 | 2 | c | g | no | 2 |
+| 4 | 2 | c | d | no | 2 |
+| 5 | 2 | c | c | yes | 3 |
+
+`i` is 3, the length of `s`. Answer: **`true`**.
+
+**Dry run 2:** `s = "axc"`, `t = "ahbgdc"`
+
+| j | i | Looking for | `t[j]` | Match? | i after |
+|---|---|-------------|--------|--------|---------|
+| 0 | 0 | a | a | yes | 1 |
+| 1 | 1 | x | h | no | 1 |
+| 2 | 1 | x | b | no | 1 |
+| 3 | 1 | x | g | no | 1 |
+| 4 | 1 | x | d | no | 1 |
+| 5 | 1 | x | c | no | 1 |
+
+`t` is used up and `i` is only 1, not 3. Answer: **`false`**.
+
+**Why is taking the first match safe?** Matching a character as early as possible leaves the most of `t` for the remaining characters, so it can never turn a `true` into a `false`.
+
+**Edge cases:**
+
+| Case | What happens |
+|------|--------------|
+| `s` is empty | the loop never runs, `0 == 0` returns `true` |
+| `t` is empty, `s` is not | the loop never runs, returns `false` |
+| `s` is longer than `t` | `t` runs out first, returns `false` |
+| same letters, wrong order (`"ba"` in `"ab"`) | `b` is found, but no `a` comes after it, returns `false` |
+
+**Complexity:**
+- **Time: O(n)**, where `n` is the length of `t`; `j` moves forward on every step.
+- **Space: O(1)**, only two pointers.
+
+**Common mistakes:**
+- Moving `j` only when the characters do not match. After a match, the same character of `t` could then be used twice.
+- Returning `j == t.length()`. The question is whether `s` was finished, not `t`.
+
+**Pattern to remember:** check that one sequence appears in order inside another → one pointer on each, always move the one on the longer sequence, and move the other only on a match.
 
 ### 451. Sort Characters By Frequency
 
