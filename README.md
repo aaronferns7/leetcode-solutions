@@ -40,6 +40,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 451 | [Sort Characters By Frequency](https://leetcode.com/problems/sort-characters-by-frequency/) | Medium | Java | O(n + k log k) | O(n) | [Sort Characters By Frequency.java](./Sort%20Characters%20By%20Frequency.java) |
 | 485 | [Max Consecutive Ones](https://leetcode.com/problems/max-consecutive-ones/) | Easy | Java | O(n) | O(1) | [Max Consecutive Ones.java](./Max%20Consecutive%20Ones.java) |
 | 977 | [Squares of a Sorted Array](https://leetcode.com/problems/squares-of-a-sorted-array/) | Easy | Java | O(n log n) | O(log n) | [Squares of a Sorted Array.java](./Squares%20of%20a%20Sorted%20Array.java) |
+| 977 | [Squares of a Sorted Array](https://leetcode.com/problems/squares-of-a-sorted-array/) (two pointers) | Easy | Java | O(n) | O(n) | [Squares of a Sorted Array (Two Pointers).java](./Squares%20of%20a%20Sorted%20Array%20%28Two%20Pointers%29.java) |
 | 1929 | [Concatenation of Array](https://leetcode.com/problems/concatenation-of-array/) | Easy | Java | O(n) | O(n) | [Concatenation of Array.java](./Concatenation%20of%20Array.java) |
 | 3894 | [Traffic Signal Color](https://leetcode.com/problems/traffic-signal-color/) | Easy | Java | O(1) | O(1) | [Traffic Signal Color.java](./Traffic%20Signal%20Color.java) |
 
@@ -2247,7 +2248,16 @@ class Solution {
 
 **Problem:** Given an integer array `nums` sorted in non-decreasing order, return an array of the squares of each number, also sorted in non-decreasing order.
 
-**Idea (square, then sort):** Squaring removes the minus sign, so a large negative number becomes a large positive one and the array may no longer be sorted. Square everything first, then sort to fix the order.
+This repo has two solutions:
+
+| File | Approach | Time | Space |
+|------|----------|------|-------|
+| [Squares of a Sorted Array.java](./Squares%20of%20a%20Sorted%20Array.java) | Square everything, then sort | O(n log n) | O(log n) |
+| [Squares of a Sorted Array (Two Pointers).java](./Squares%20of%20a%20Sorted%20Array%20%28Two%20Pointers%29.java) | Take the larger square from either end | **O(n)** | O(n) |
+
+#### Part 1 — Square, then sort
+
+**Idea:** Squaring removes the minus sign, so a large negative number becomes a large positive one and the array may no longer be sorted. Square everything first, then sort to fix the order.
 
 **Steps:**
 1. Loop through the array and replace each `nums[i]` with `nums[i] * nums[i]`.
@@ -2290,7 +2300,7 @@ After sorting, the answer is **`[4,9,9,49,121]`**. Both `-3` and `3` give `9`, s
 - **Time: O(n log n)**, the squaring loop is O(n) and the sort dominates.
 - **Space: O(log n)**, used by the sort; the squares are stored in `nums` itself.
 
-**Can it be faster?** Yes, O(n) with two pointers. The largest square is always at one of the two ends, so compare the squares at both ends, write the larger one at the back of a new array, and move that pointer inward. This uses O(n) space for the new array.
+**Can it be faster?** Yes, O(n) with two pointers. See Part 2.
 
 **Common mistakes:**
 - Returning the squares without sorting, which fails as soon as there are negative numbers.
@@ -2298,6 +2308,60 @@ After sorting, the answer is **`[4,9,9,49,121]`**. Both `-3` and `3` give `9`, s
 - Forgetting that this version changes the input array. If the original is needed later, store the squares in a new array.
 
 **Pattern to remember:** a sorted array whose order is broken by a transformation → transform, then sort; if the largest values end up at the ends, two pointers can do it in O(n).
+
+#### Part 2 — Two pointers
+
+**Idea:** The input is sorted, so the numbers furthest from zero are at the two ends. That means the largest remaining square is always at `left` or `right`. Pick the larger one each time and fill the answer array **from the back**.
+
+**Steps:**
+1. Create `ans` with the same length as `nums`. Set `left = 0`, `right = n - 1` and `point = n - 1`, the next position to fill.
+2. While `left <= right`, square the numbers at both ends to get `l` and `r`.
+3. If `l > r`, put `l` at `ans[point]` and move `left` forward. Otherwise, put `r` there and move `right` back.
+4. Move `point` back by one.
+5. Return `ans`.
+
+**Dry run 1:** `nums = [-4,-1,0,3,10]`
+
+| left | right | `l` | `r` | Larger | ans after |
+|------|-------|-----|-----|--------|-----------|
+| 0 | 4 | 16 | 100 | `r` | `_ _ _ _ 100` |
+| 0 | 3 | 16 | 9 | `l` | `_ _ _ 16 100` |
+| 1 | 3 | 1 | 9 | `r` | `_ _ 9 16 100` |
+| 1 | 2 | 1 | 0 | `l` | `_ 1 9 16 100` |
+| 2 | 2 | 0 | 0 | tie → `r` | `0 1 9 16 100` |
+
+The pointers have crossed, so the answer is **`[0,1,9,16,100]`**.
+
+**Dry run 2:** `nums = [-7,-3,2,3,11]`
+
+| left | right | `l` | `r` | Larger | ans after |
+|------|-------|-----|-----|--------|-----------|
+| 0 | 4 | 49 | 121 | `r` | `_ _ _ _ 121` |
+| 0 | 3 | 49 | 9 | `l` | `_ _ _ 49 121` |
+| 1 | 3 | 9 | 9 | tie → `r` | `_ _ 9 49 121` |
+| 1 | 2 | 9 | 4 | `l` | `_ 9 9 49 121` |
+| 2 | 2 | 4 | 4 | tie → `r` | `4 9 9 49 121` |
+
+The answer is **`[4,9,9,49,121]`**. On a tie, either side works because the squares are equal.
+
+**Edge cases:**
+
+| Case | What happens |
+|------|--------------|
+| all numbers are `>= 0` | `right` supplies every value, from largest to smallest |
+| all numbers are negative | the larger squares come from `left` (equal ones are taken from `right`) |
+| one element | `left == right`, so the loop runs once |
+
+**Complexity:**
+- **Time: O(n)**, each step places one number and moves one pointer.
+- **Space: O(n)** for the answer array, and O(1) extra besides it.
+
+**Common mistakes:**
+- Using `left < right`, which skips the last remaining element. It must be `left <= right`.
+- Filling `ans` from the front. The ends give the **largest** square, so it belongs at the back.
+- Comparing `nums[left]` and `nums[right]` directly instead of their squares.
+
+**Pattern to remember:** sorted input where the largest results are at the two ends → two pointers moving inward, filling the answer from the back.
 
 ### 3894. Traffic Signal Color
 
