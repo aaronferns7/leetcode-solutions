@@ -39,6 +39,7 @@ Each file starts with a short header: the problem number and name, its difficult
 | 392 | [Is Subsequence](https://leetcode.com/problems/is-subsequence/) | Easy | Java | O(n) | O(1) | [Is Subsequence.java](./Is%20Subsequence.java) |
 | 451 | [Sort Characters By Frequency](https://leetcode.com/problems/sort-characters-by-frequency/) | Medium | Java | O(n + k log k) | O(n) | [Sort Characters By Frequency.java](./Sort%20Characters%20By%20Frequency.java) |
 | 485 | [Max Consecutive Ones](https://leetcode.com/problems/max-consecutive-ones/) | Easy | Java | O(n) | O(1) | [Max Consecutive Ones.java](./Max%20Consecutive%20Ones.java) |
+| 977 | [Squares of a Sorted Array](https://leetcode.com/problems/squares-of-a-sorted-array/) | Easy | Java | O(n log n) | O(log n) | [Squares of a Sorted Array.java](./Squares%20of%20a%20Sorted%20Array.java) |
 | 1929 | [Concatenation of Array](https://leetcode.com/problems/concatenation-of-array/) | Easy | Java | O(n) | O(n) | [Concatenation of Array.java](./Concatenation%20of%20Array.java) |
 | 3894 | [Traffic Signal Color](https://leetcode.com/problems/traffic-signal-color/) | Easy | Java | O(1) | O(1) | [Traffic Signal Color.java](./Traffic%20Signal%20Color.java) |
 
@@ -46,10 +47,10 @@ Each file starts with a short header: the problem number and name, its difficult
 
 | Difficulty | Solved |
 |------------|--------|
-| Easy | 23 |
+| Easy | 24 |
 | Medium | 6 |
 | Hard | 0 |
-| **Total** | **29** |
+| **Total** | **30** |
 
 ## Solution notes
 
@@ -2241,6 +2242,62 @@ class Solution {
 | Bucket sort by count | O(n) | O(n) | No sort, but makes `n + 1` lists |
 
 **Pattern to remember:** "order things by how often they appear" → count with a `HashMap`, then sort the **keys** by their counts.
+
+### 977. Squares of a Sorted Array
+
+**Problem:** Given an integer array `nums` sorted in non-decreasing order, return an array of the squares of each number, also sorted in non-decreasing order.
+
+**Idea (square, then sort):** Squaring removes the minus sign, so a large negative number becomes a large positive one and the array may no longer be sorted. Square everything first, then sort to fix the order.
+
+**Steps:**
+1. Loop through the array and replace each `nums[i]` with `nums[i] * nums[i]`.
+2. Call `Arrays.sort(nums)`.
+3. Return `nums`.
+
+**Dry run 1:** `nums = [-4,-1,0,3,10]`
+
+| i | `nums[i]` | Square | nums after |
+|---|-----------|--------|------------|
+| 0 | -4 | 16 | `16 -1 0 3 10` |
+| 1 | -1 | 1 | `16 1 0 3 10` |
+| 2 | 0 | 0 | `16 1 0 3 10` |
+| 3 | 3 | 9 | `16 1 0 9 10` |
+| 4 | 10 | 100 | `16 1 0 9 100` |
+
+After sorting, the answer is **`[0,1,9,16,100]`**.
+
+**Dry run 2:** `nums = [-7,-3,2,3,11]`
+
+| i | `nums[i]` | Square | nums after |
+|---|-----------|--------|------------|
+| 0 | -7 | 49 | `49 -3 2 3 11` |
+| 1 | -3 | 9 | `49 9 2 3 11` |
+| 2 | 2 | 4 | `49 9 4 3 11` |
+| 3 | 3 | 9 | `49 9 4 9 11` |
+| 4 | 11 | 121 | `49 9 4 9 121` |
+
+After sorting, the answer is **`[4,9,9,49,121]`**. Both `-3` and `3` give `9`, so duplicates can appear.
+
+**Edge cases:**
+
+| Case | What happens |
+|------|--------------|
+| all numbers are `>= 0` | the squares are already in order, so the sort changes nothing |
+| all numbers are negative | the squares come out in reverse order, and the sort fixes it |
+| one element | it is squared and returned |
+
+**Complexity:**
+- **Time: O(n log n)**, the squaring loop is O(n) and the sort dominates.
+- **Space: O(log n)**, used by the sort; the squares are stored in `nums` itself.
+
+**Can it be faster?** Yes, O(n) with two pointers. The largest square is always at one of the two ends, so compare the squares at both ends, write the larger one at the back of a new array, and move that pointer inward. This uses O(n) space for the new array.
+
+**Common mistakes:**
+- Returning the squares without sorting, which fails as soon as there are negative numbers.
+- Sorting before squaring. The input is already sorted, so this does nothing.
+- Forgetting that this version changes the input array. If the original is needed later, store the squares in a new array.
+
+**Pattern to remember:** a sorted array whose order is broken by a transformation → transform, then sort; if the largest values end up at the ends, two pointers can do it in O(n).
 
 ### 3894. Traffic Signal Color
 
